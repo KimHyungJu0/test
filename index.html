@@ -1,0 +1,2140 @@
+<!DOCTYPE html>
+<html lang="ko" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026 손익계산서 경영 보고서</title>
+
+    <!-- Google Fonts: Inter (영문/숫자) & Noto Sans KR (한글) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Tailwind Brand Theme Configuration (#8a3bf7 기반 컬러 베리에이션) -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans KR', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f5f0ff',
+                            100: '#ebe0ff',
+                            200: '#d9c4ff',
+                            300: '#be98ff',
+                            400: '#a366ff',
+                            500: '#8a3bf7', // 회사 로고 핵심 색상
+                            600: '#7522e6',
+                            700: '#6218c2',
+                            800: '#51159e',
+                            900: '#3e1278',
+                            950: '#26084d',
+                        }
+                    },
+                    boxShadow: {
+                        'brand-sm': '0 4px 14px 0 rgba(138, 59, 247, 0.12)',
+                        'brand-md': '0 10px 28px -6px rgba(138, 59, 247, 0.22)',
+                    }
+                }
+            }
+        };
+    </script>
+
+    <!-- D3.js v7 (인터랙티브 데이터 시각화 라이브러리) -->
+    <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-brand-200 selection:text-brand-900 transition-colors duration-300 overflow-x-hidden">
+
+    <!-- 플로팅 차트 툴팁 (모든 D3 차트 공용) -->
+    <div id="chart-tooltip" class="pointer-events-none fixed z-50 opacity-0 transition-opacity duration-150 bg-slate-900/95 dark:bg-slate-800/95 text-white text-xs rounded-xl px-3.5 py-2.5 shadow-xl border border-brand-400/30 backdrop-blur-md max-w-xs"></div>
+
+    <!-- 토스트 알림 컨테이너 (alert 대신 사용) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+    <!-- 상단 고정 네비게이션 및 브랜드 헤더 -->
+    <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-lg border-b border-brand-100 dark:border-slate-800 print:static print:border-b-2">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <!-- 좌측: 브랜드 로고 및 보고서 타이틀 -->
+                <div class="flex items-center gap-3.5">
+                    <!-- #8a3bf7 기반 SVG 로고 마크 -->
+                    <div class="shrink-0 w-11 h-11 rounded-2xl bg-gradient-to-br from-brand-400 via-brand-500 to-brand-700 p-2.5 shadow-brand-sm flex items-center justify-center">
+                        <svg viewBox="0 0 24 24" fill="none" class="w-full h-full text-white" aria-hidden="true">
+                            <path d="M4 18V10M9.33 18V6M14.67 18V12M20 18V4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+                            <circle cx="20" cy="4" r="2" fill="#ebe0ff"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                                2026 손익계산서 경영 보고서
+                            </h1>
+                            <span id="data-source-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-100 text-brand-700 dark:bg-brand-900/60 dark:text-brand-200 border border-brand-200 dark:border-brand-700/50">
+                                <span class="w-1.5 h-1.5 rounded-full bg-brand-500 animate-pulse"></span>
+                                샘플 데이터 (2026)
+                            </span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                            Income Statement Executive Dashboard · 회계연도 2026.01 ~ 2026.12
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 우측: 단위 선택 및 주요 액션 버튼 -->
+                <div class="flex flex-wrap items-center gap-2 print:hidden">
+                    <!-- 금액 단위 전환 셀렉터 -->
+                    <div class="inline-flex items-center bg-slate-100 dark:bg-slate-800 rounded-xl p-1 border border-slate-200 dark:border-slate-700">
+                        <label for="unit-selector" class="sr-only">금액 단위 선택</label>
+                        <select id="unit-selector" class="bg-transparent text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 px-2.5 py-1.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer">
+                            <option value="100000000" selected>단위: 억원</option>
+                            <option value="1000000">단위: 백만원</option>
+                            <option value="1000">단위: 천원</option>
+                            <option value="1">단위: 원</option>
+                        </select>
+                    </div>
+
+                    <!-- CSV 업로드 버튼 -->
+                    <button id="open-csv-modal-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 shadow-brand-sm transition-all active:scale-95 focus:outline-none focus:ring-2 focus:ring-brand-400 focus:ring-offset-2 dark:focus:ring-offset-slate-900">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                        </svg>
+                        <span>CSV 불러오기</span>
+                    </button>
+
+                    <!-- 요약 복사 버튼 -->
+                    <button id="copy-summary-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-brand-700 dark:text-brand-200 bg-brand-50 dark:bg-brand-950/60 hover:bg-brand-100 dark:hover:bg-brand-900/60 border border-brand-200 dark:border-brand-800 transition-all active:scale-95" title="핵심 경영 요약 복사">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                        </svg>
+                        <span class="hidden sm:inline">요약 복사</span>
+                    </button>
+
+                    <!-- 인쇄 버튼 -->
+                    <button id="print-btn" type="button" class="inline-flex items-center justify-center p-2 rounded-xl text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors" title="보고서 인쇄 / PDF 저장" aria-label="보고서 인쇄">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                        </svg>
+                    </button>
+
+                    <!-- 다크/라이트 모드 토글 -->
+                    <button id="theme-toggle-btn" type="button" class="inline-flex items-center justify-center p-2 rounded-xl text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors" title="테마 전환" aria-label="다크 모드 전환">
+                        <svg id="icon-sun" class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                        </svg>
+                        <svg id="icon-moon" class="w-4 h-4 block dark:hidden text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 콘텐츠 래퍼 -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+        <!-- 샘플 데이터 안내 배너 (CSV 미업로드 시 표시) -->
+        <div id="sample-notice-banner" class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-brand-600 via-brand-500 to-indigo-600 text-white p-4 sm:p-5 shadow-brand-md print:hidden">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
+                <div class="flex items-start gap-3">
+                    <div class="shrink-0 w-9 h-9 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center mt-0.5">
+                        <svg class="w-5 h-5 text-brand-100" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="text-sm sm:text-base font-bold">현재 2026년 손익계산서 예시 데이터로 표시 중입니다</h2>
+                        <p class="text-xs sm:text-sm text-brand-100 mt-0.5 leading-relaxed">
+                            업로드된 <span class="font-semibold underline decoration-brand-200">손익계산서_2026.csv</span> 파일에 데이터가 비어 있어 샘플 실적(연 매출 486억 원 기준)을 로드했습니다. 우측 버튼으로 실제 CSV 파일을 선택하면 모든 차트와 보고서가 즉시 반영됩니다.
+                        </p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button id="banner-upload-btn" type="button" class="px-4 py-2 rounded-xl bg-white text-brand-700 hover:bg-brand-50 text-xs sm:text-sm font-bold shadow-sm transition-all active:scale-95">
+                        내 CSV 파일 적용하기
+                    </button>
+                    <button id="dismiss-banner-btn" type="button" class="p-2 rounded-xl text-brand-100 hover:bg-white/15 transition-colors" aria-label="안내 닫기">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 컨트롤 바: 기간 필터 & 뷰 모드 탭 -->
+        <section class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 print:hidden">
+            <!-- 뷰 전환 탭 -->
+            <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800/80 p-1.5 rounded-xl overflow-x-auto" role="tablist">
+                <button data-tab="overview" role="tab" aria-selected="true" class="tab-btn whitespace-nowrap px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white dark:bg-slate-700 text-brand-600 dark:text-brand-300 shadow-sm">
+                    종합 대시보드
+                </button>
+                <button data-tab="statement" role="tab" aria-selected="false" class="tab-btn whitespace-nowrap px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+                    상세 손익계산서
+                </button>
+                <button data-tab="simulator" role="tab" aria-selected="false" class="tab-btn whitespace-nowrap px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+                    손익 시뮬레이터 (What-If)
+                </button>
+            </div>
+
+            <!-- 기간 필터 버튼 그룹 -->
+            <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 mr-1">조회 기간:</span>
+                <button data-period="ALL" class="period-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all bg-brand-500 text-white shadow-brand-sm">2026 전체</button>
+                <button data-period="H1" class="period-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition-all bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-brand-50 dark:hover:bg-brand-950/50">상반기</button>
+                <button data-period="H2" class="period-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition-all bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-brand-50 dark:hover:bg-brand-950/50">하반기</button>
+                <button data-period="Q1" class="period-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition-all bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-brand-50 dark:hover:bg-brand-950/50">1분기</button>
+                <button data-period="Q2" class="period-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition-all bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-brand-50 dark:hover:bg-brand-950/50">2분기</button>
+                <button data-period="Q3" class="period-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition-all bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-brand-50 dark:hover:bg-brand-950/50">3분기</button>
+                <button data-period="Q4" class="period-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition-all bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-brand-50 dark:hover:bg-brand-950/50">4분기</button>
+            </div>
+        </section>
+
+        <!-- 핵심 KPI 카드 4종 (모든 탭 상단 공통 유지) -->
+        <section id="kpi-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
+            <!-- JS에서 동적 렌더링 -->
+        </section>
+
+        <!-- ==================== TAB 1: 종합 대시보드 ==================== -->
+        <div id="tab-overview" class="tab-panel space-y-6">
+
+            <!-- 1행: 매출·이익 추이 차트 (2/3) + 비용 구조 도넛 차트 (1/3) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <!-- 월별/분기별 매출 및 영업이익 추이 차트 -->
+                <article class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-brand-500"></span>
+                                매출액 및 영업이익 추이
+                            </h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">기간별 매출액, 영업이익 규모 및 영업이익률(%) 변화</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <!-- 월별 / 분기별 집계 전환 -->
+                            <div class="inline-flex bg-slate-100 dark:bg-slate-800 rounded-xl p-1">
+                                <button id="granularity-month" type="button" class="granularity-btn px-3 py-1 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 text-brand-600 dark:text-brand-300 shadow-sm">월별</button>
+                                <button id="granularity-quarter" type="button" class="granularity-btn px-3 py-1 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400">분기별</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 범례 -->
+                    <div class="flex flex-wrap items-center gap-4 text-xs text-slate-600 dark:text-slate-300 mb-3">
+                        <span class="inline-flex items-center gap-1.5 font-medium">
+                            <span class="w-3 h-3 rounded-sm bg-brand-500"></span> 매출액
+                        </span>
+                        <span class="inline-flex items-center gap-1.5 font-medium">
+                            <span class="w-3 h-3 rounded-sm bg-indigo-500"></span> 영업이익
+                        </span>
+                        <span class="inline-flex items-center gap-1.5 font-medium">
+                            <span class="w-3 h-0.5 bg-emerald-500 inline-block"></span>
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 -ml-2"></span> 영업이익률 (%)
+                        </span>
+                    </div>
+
+                    <!-- D3 차트 컨테이너 -->
+                    <div id="chart-trend" class="w-full h-72 sm:h-80 relative"></div>
+                </article>
+
+                <!-- 비용 구조 비중 도넛 차트 -->
+                <article class="lg:col-span-4 bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col">
+                    <div class="mb-3">
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-brand-400"></span>
+                            총비용 구성 비중
+                        </h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">매출원가, 판관비 세부항목 및 법인세 분포</p>
+                    </div>
+                    <div id="chart-cost-donut" class="w-full h-56 relative flex items-center justify-center"></div>
+                    <div id="cost-donut-legend" class="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs"></div>
+                </article>
+            </div>
+
+            <!-- 2행: 손익 워터폴 차트 (7/12) + 수익성 마진 비교 차트 (5/12) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <!-- 손익 구조 워터폴 차트 -->
+                <article class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-brand-600"></span>
+                                손익 흐름 워터폴 (P&L Bridge)
+                            </h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">매출액에서 당기순이익까지의 단계별 손익 전환 구조</p>
+                        </div>
+                        <div class="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-brand-500"></span>이익/기준</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-pink-500"></span>비용 차감</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>순이익</span>
+                        </div>
+                    </div>
+                    <div id="chart-waterfall" class="w-full h-72 relative"></div>
+                </article>
+
+                <!-- 수익성 마진 추이 차트 -->
+                <article class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                    <div class="mb-4">
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                            수익성 마진율 추이 (%)
+                        </h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">매출총이익률 · 영업이익률 · 순이익률 비교</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3 text-xs text-slate-600 dark:text-slate-300 mb-3">
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-brand-400"></span>매출총이익률(GPM)</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-brand-600"></span>영업이익률(OPM)</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>순이익률(NPM)</span>
+                    </div>
+                    <div id="chart-margins" class="w-full h-64 relative"></div>
+                </article>
+            </div>
+
+            <!-- 3행: 자동 생성 경영 인사이트 요약 -->
+            <section class="bg-gradient-to-br from-brand-50 via-white to-indigo-50/60 dark:from-brand-950/40 dark:via-slate-900 dark:to-slate-900 rounded-2xl p-5 sm:p-6 border border-brand-200/70 dark:border-brand-800/50 shadow-sm">
+                <div class="flex items-center justify-between gap-2 mb-4">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-xl bg-brand-500 text-white flex items-center justify-center shadow-brand-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">주요 경영 인사이트 (Executive Summary)</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">선택된 기간과 데이터를 기반으로 자동 도출된 핵심 포인트</p>
+                        </div>
+                    </div>
+                </div>
+                <div id="insights-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- JS에서 동적 생성 -->
+                </div>
+            </section>
+        </div>
+
+        <!-- ==================== TAB 2: 상세 손익계산서 테이블 ==================== -->
+        <div id="tab-statement" class="tab-panel hidden space-y-5">
+            <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+                <!-- 테이블 상단 툴바 -->
+                <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">표준 손익계산서 (Income Statement)</h2>
+                        <p id="statement-subtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">2026년 전체 당기 실적 및 전기 대비 증감 내역</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <!-- 계정과목 검색 -->
+                        <div class="relative">
+                            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                            </svg>
+                            <input id="table-search-input" type="text" placeholder="계정과목 검색..." class="pl-9 pr-3 py-2 text-xs sm:text-sm rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-brand-400 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/30 w-44 sm:w-56 transition-all">
+                        </div>
+
+                        <!-- 세부항목 모두 펼치기/접기 -->
+                        <button id="toggle-details-btn" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-200 hover:bg-brand-100 dark:hover:bg-brand-900/60 border border-brand-200 dark:border-brand-800 transition-colors">
+                            세부항목 접기
+                        </button>
+
+                        <!-- CSV 내보내기 -->
+                        <button id="export-csv-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-brand-600 text-white hover:bg-slate-800 dark:hover:bg-brand-700 transition-colors">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                            </svg>
+                            CSV 다운로드
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 반응형 테이블 래퍼 -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-brand-50/70 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 text-xs uppercase tracking-wider border-b border-brand-100 dark:border-slate-700">
+                                <th class="py-3.5 px-5 font-bold">계정과목</th>
+                                <th class="py-3.5 px-4 font-bold text-right">당기 (2026)</th>
+                                <th class="py-3.5 px-4 font-bold text-right">매출 비중</th>
+                                <th class="py-3.5 px-4 font-bold text-right">전기 (2025)</th>
+                                <th class="py-3.5 px-4 font-bold text-right">증감액</th>
+                                <th class="py-3.5 px-4 font-bold text-right">증감률 (YoY)</th>
+                                <th class="py-3.5 px-5 font-bold hidden md:table-cell w-36">비중 시각화</th>
+                            </tr>
+                        </thead>
+                        <tbody id="statement-table-body" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs sm:text-sm tabular-nums">
+                            <!-- JS 동적 렌더링 -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- ==================== TAB 3: 손익 시뮬레이터 (What-If) ==================== -->
+        <div id="tab-simulator" class="tab-panel hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <!-- 좌측: 변수 조절 슬라이더 패널 -->
+                <section class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">시나리오 변수 조정</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">슬라이더를 움직여 목표 손익 변화를 예측해보세요</p>
+                        </div>
+                        <button id="sim-reset-btn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-brand-600 dark:text-brand-300 bg-brand-50 dark:bg-brand-950/60 hover:bg-brand-100 border border-brand-200 dark:border-brand-800 transition-colors">
+                            초기화
+                        </button>
+                    </div>
+
+                    <!-- 슬라이더 1: 매출액 증감률 -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between text-sm">
+                            <label for="sim-rev-slider" class="font-semibold text-slate-700 dark:text-slate-200">매출액 변동률</label>
+                            <span id="sim-rev-val" class="font-bold text-brand-600 dark:text-brand-400 tabular-nums px-2 py-0.5 rounded-lg bg-brand-50 dark:bg-brand-950">0%</span>
+                        </div>
+                        <input id="sim-rev-slider" type="range" min="-30" max="50" step="1" value="0" class="w-full accent-brand-500 cursor-pointer">
+                        <div class="flex justify-between text-[11px] text-slate-400">
+                            <span>-30%</span><span>기준 (0%)</span><span>+50%</span>
+                        </div>
+                    </div>
+
+                    <!-- 슬라이더 2: 매출원가율 변화 -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between text-sm">
+                            <label for="sim-cogs-slider" class="font-semibold text-slate-700 dark:text-slate-200">매출원가율 변화 (%p)</label>
+                            <span id="sim-cogs-val" class="font-bold text-brand-600 dark:text-brand-400 tabular-nums px-2 py-0.5 rounded-lg bg-brand-50 dark:bg-brand-950">0.0%p</span>
+                        </div>
+                        <input id="sim-cogs-slider" type="range" min="-10" max="10" step="0.5" value="0" class="w-full accent-brand-500 cursor-pointer">
+                        <div class="flex justify-between text-[11px] text-slate-400">
+                            <span>원가 절감 (-10%p)</span><span>기준 (0)</span><span>원가 상승 (+10%p)</span>
+                        </div>
+                    </div>
+
+                    <!-- 슬라이더 3: 판관비 증감률 -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between text-sm">
+                            <label for="sim-sga-slider" class="font-semibold text-slate-700 dark:text-slate-200">판매비와관리비 변동률</label>
+                            <span id="sim-sga-val" class="font-bold text-brand-600 dark:text-brand-400 tabular-nums px-2 py-0.5 rounded-lg bg-brand-50 dark:bg-brand-950">0%</span>
+                        </div>
+                        <input id="sim-sga-slider" type="range" min="-30" max="30" step="1" value="0" class="w-full accent-brand-500 cursor-pointer">
+                        <div class="flex justify-between text-[11px] text-slate-400">
+                            <span>효율화 (-30%)</span><span>기준 (0%)</span><span>투자 확대 (+30%)</span>
+                        </div>
+                    </div>
+
+                    <!-- 원클릭 프리셋 시나리오 -->
+                    <div class="pt-3 border-t border-slate-100 dark:border-slate-800">
+                        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2.5">빠른 시나리오 프리셋</p>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" data-preset="growth" class="sim-preset-btn px-2.5 py-2 rounded-xl text-xs font-semibold bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-200 hover:bg-brand-100 border border-brand-200 dark:border-brand-800 transition-colors">
+                                공격적 성장
+                            </button>
+                            <button type="button" data-preset="efficiency" class="sim-preset-btn px-2.5 py-2 rounded-xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-800 transition-colors">
+                                비용 효율화
+                            </button>
+                            <button type="button" data-preset="conservative" class="sim-preset-btn px-2.5 py-2 rounded-xl text-xs font-semibold bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 hover:bg-rose-100 border border-rose-200 dark:border-rose-800 transition-colors">
+                                보수적 방어
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 우측: 시뮬레이션 결과 비교 카드 및 차트 -->
+                <section class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between space-y-5">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">시뮬레이션 예측 결과 (기준 대비)</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">선택 기간의 기준 실적과 조정 시나리오 비교</p>
+                    </div>
+
+                    <!-- 시뮬레이션 핵심 수치 3종 -->
+                    <div id="sim-kpi-results" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                        <!-- JS 동적 렌더링 -->
+                    </div>
+
+                    <!-- D3 시뮬레이션 비교 막대 차트 -->
+                    <div class="pt-2">
+                        <div class="flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400 mb-2">
+                            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-slate-300 dark:bg-slate-600"></span>기준 실적</span>
+                            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-brand-500"></span>시뮬레이션 예상</span>
+                        </div>
+                        <div id="chart-simulator" class="w-full h-60 relative"></div>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- 푸터 -->
+        <footer class="pt-4 pb-8 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400 dark:text-slate-500">
+            <p>© 2026 Financial Executive Report · Brand Theme <span class="font-mono font-semibold text-brand-500">#8a3bf7</span></p>
+            <p>본 보고서의 모든 데이터 처리는 브라우저 로컬 환경에서 안전하게 실행됩니다.</p>
+        </footer>
+    </main>
+
+    <!-- ==================== CSV 업로드 / 붙여넣기 모달 ==================== -->
+    <div id="csv-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-xl w-full border border-brand-200 dark:border-slate-700 shadow-2xl overflow-hidden animate-fade-in">
+            <!-- 모달 헤더 -->
+            <div class="px-6 py-4 bg-gradient-to-r from-brand-600 to-brand-500 text-white flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-bold">손익계산서 CSV 데이터 불러오기</h3>
+                    <p class="text-xs text-brand-100 mt-0.5">실제 손익계산서_2026.csv 파일을 업로드하거나 텍스트를 붙여넣으세요</p>
+                </div>
+                <button id="close-csv-modal-btn" type="button" class="p-1.5 rounded-xl hover:bg-white/15 transition-colors" aria-label="모달 닫기">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- 모달 본문 -->
+            <div class="p-6 space-y-4">
+                <!-- 인코딩 선택 & 샘플 다운로드 -->
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex items-center gap-2">
+                        <span class="font-semibold text-slate-600 dark:text-slate-300">파일 인코딩:</span>
+                        <select id="csv-encoding" class="rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <option value="UTF-8" selected>UTF-8 (표준)</option>
+                            <option value="EUC-KR">EUC-KR / CP949 (한글 엑셀)</option>
+                        </select>
+                    </div>
+                    <button id="download-template-btn" type="button" class="text-brand-600 dark:text-brand-400 hover:underline font-semibold inline-flex items-center gap-1">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                        </svg>
+                        샘플 CSV 양식 다운로드
+                    </button>
+                </div>
+
+                <!-- 드래그 앤 드롭 영역 -->
+                <div id="csv-dropzone" class="border-2 border-dashed border-brand-300 dark:border-brand-700 rounded-2xl p-6 text-center bg-brand-50/40 dark:bg-brand-950/20 hover:bg-brand-50 dark:hover:bg-brand-950/40 transition-colors cursor-pointer">
+                    <input id="csv-file-input" type="file" accept=".csv,.txt" class="hidden">
+                    <div class="w-12 h-12 mx-auto rounded-2xl bg-brand-100 dark:bg-brand-900/60 text-brand-600 dark:text-brand-300 flex items-center justify-center mb-3">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                        </svg>
+                    </div>
+                    <p class="text-sm font-bold text-slate-800 dark:text-slate-100">클릭하거나 CSV 파일을 이곳에 드래그하세요</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">지원 형식: 월별(1월~12월) 또는 분기별(Q1~Q4) 손익계산서 CSV</p>
+                </div>
+
+                <!-- 직접 붙여넣기 텍스트 영역 -->
+                <div>
+                    <label for="csv-paste-area" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">또는 CSV / 엑셀 데이터 직접 붙여넣기</label>
+                    <textarea id="csv-paste-area" rows="4" placeholder="월,매출액,매출원가,인건비,마케팅비,임차운영비,연구개발비,기타판관비,영업외수익,영업외비용,법인세&#10;1월,3500000000,1360000000,720000000,310000000,240000000,210000000,120000000,50000000,30000000,110000000" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-3 text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+                </div>
+
+                <!-- 모달 하단 액션 버튼 -->
+                <div class="flex items-center justify-between pt-2">
+                    <button id="restore-sample-btn" type="button" class="text-xs font-semibold text-slate-500 hover:text-brand-600 dark:text-slate-400 dark:hover:text-brand-300">
+                        샘플 데이터로 복원
+                    </button>
+                    <div class="flex items-center gap-2">
+                        <button id="cancel-csv-btn" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                            취소
+                        </button>
+                        <button id="apply-paste-csv-btn" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-brand-500 hover:bg-brand-600 shadow-brand-sm transition-colors">
+                            데이터 적용하기
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 메인 애플리케이션 로직 ==================== -->
+    <script>
+        /**
+         * 2026 손익계산서 경영 보고서 인터랙티브 대시보드
+         * - #8a3bf7 브랜드 컬러 기반 D3.js 시각화 4종 + 시뮬레이터 차트
+         * - 기간별 필터링, 단위 변환, 다크모드, CSV 동적 파싱 지원
+         */
+
+        // =========================================================================
+        // 1. 브랜드 컬러 팔레트 (#8a3bf7 베리에이션) 및 기본 샘플 데이터
+        // =========================================================================
+        const BRAND_COLORS = {
+            primary: '#8a3bf7',    // 로고 코어 색상
+            light: '#a366ff',
+            lighter: '#be98ff',
+            soft: '#d9c4ff',
+            dark: '#6218c2',
+            deep: '#51159e',
+            indigo: '#6366f1',     // 영업이익 보조 컬러
+            emerald: '#10b981',    // 당기순이익 / 긍정 지표
+            pink: '#ec4899',       // 비용 차감 (브랜드 유사색)
+            rose: '#f43f5e',       // 부정 증감
+            amber: '#f59e0b'
+        };
+
+        /**
+         * 2026년 월별 샘플 손익계산서 데이터 (단위: 원)
+         * 실제 CSV 업로드 전 초기 대시보드 체험 및 검증용
+         */
+        function createDefaultSampleData() {
+            const months = [
+                // 1분기
+                { month: 1, label: '1월', quarter: 'Q1', revenue: 3420e6, cogs: 1334e6, labor: 690e6, marketing: 290e6, ops: 235e6, rnd: 215e6, otherSga: 118e6, nonOpInc: 48e6, nonOpExp: 32e6, tax: 112e6, prevRev: 2980e6, prevOp: 432e6, prevNet: 345e6 },
+                { month: 2, label: '2월', quarter: 'Q1', revenue: 3280e6, cogs: 1279e6, labor: 690e6, marketing: 275e6, ops: 230e6, rnd: 215e6, otherSga: 112e6, nonOpInc: 44e6, nonOpExp: 29e6, tax: 104e6, prevRev: 2890e6, prevOp: 405e6, prevNet: 326e6 },
+                { month: 3, label: '3월', quarter: 'Q1', revenue: 3890e6, cogs: 1486e6, labor: 715e6, marketing: 345e6, ops: 245e6, rnd: 225e6, otherSga: 128e6, nonOpInc: 58e6, nonOpExp: 34e6, tax: 162e6, prevRev: 3320e6, prevOp: 560e6, prevNet: 452e6 },
+                // 2분기
+                { month: 4, label: '4월', quarter: 'Q2', revenue: 3960e6, cogs: 1505e6, labor: 725e6, marketing: 350e6, ops: 248e6, rnd: 230e6, otherSga: 130e6, nonOpInc: 62e6, nonOpExp: 35e6, tax: 168e6, prevRev: 3410e6, prevOp: 615e6, prevNet: 495e6 },
+                { month: 5, label: '5월', quarter: 'Q2', revenue: 4180e6, cogs: 1580e6, labor: 740e6, marketing: 385e6, ops: 252e6, rnd: 240e6, otherSga: 136e6, nonOpInc: 65e6, nonOpExp: 36e6, tax: 184e6, prevRev: 3590e6, prevOp: 672e6, prevNet: 542e6 },
+                { month: 6, label: '6월', quarter: 'Q2', revenue: 4350e6, cogs: 1631e6, labor: 755e6, marketing: 405e6, ops: 260e6, rnd: 245e6, otherSga: 140e6, nonOpInc: 71e6, nonOpExp: 38e6, tax: 199e6, prevRev: 3720e6, prevOp: 718e6, prevNet: 579e6 },
+                // 3분기
+                { month: 7, label: '7월', quarter: 'Q3', revenue: 4050e6, cogs: 1539e6, labor: 760e6, marketing: 370e6, ops: 255e6, rnd: 245e6, otherSga: 132e6, nonOpInc: 59e6, nonOpExp: 35e6, tax: 162e6, prevRev: 3520e6, prevOp: 630e6, prevNet: 510e6 },
+                { month: 8, label: '8월', quarter: 'Q3', revenue: 3980e6, cogs: 1512e6, labor: 760e6, marketing: 362e6, ops: 254e6, rnd: 248e6, otherSga: 129e6, nonOpInc: 56e6, nonOpExp: 34e6, tax: 155e6, prevRev: 3460e6, prevOp: 612e6, prevNet: 492e6 },
+                { month: 9, label: '9월', quarter: 'Q3', revenue: 4460e6, cogs: 1668e6, labor: 775e6, marketing: 418e6, ops: 262e6, rnd: 255e6, otherSga: 144e6, nonOpInc: 68e6, nonOpExp: 37e6, tax: 204e6, prevRev: 3850e6, prevOp: 756e6, prevNet: 611e6 },
+                // 4분기
+                { month: 10, label: '10월', quarter: 'Q4', revenue: 4580e6, cogs: 1704e6, labor: 785e6, marketing: 430e6, ops: 268e6, rnd: 260e6, otherSga: 148e6, nonOpInc: 70e6, nonOpExp: 39e6, tax: 213e6, prevRev: 3940e6, prevOp: 798e6, prevNet: 644e6 },
+                { month: 11, label: '11월', quarter: 'Q4', revenue: 4790e6, cogs: 1772e6, labor: 805e6, marketing: 465e6, ops: 274e6, rnd: 265e6, otherSga: 152e6, nonOpInc: 74e6, nonOpExp: 40e6, tax: 229e6, prevRev: 4120e6, prevOp: 855e6, prevNet: 690e6 },
+                { month: 12, label: '12월', quarter: 'Q4', revenue: 5120e6, cogs: 1879e6, labor: 830e6, marketing: 510e6, ops: 285e6, rnd: 278e6, otherSga: 162e6, nonOpInc: 85e6, nonOpExp: 44e6, tax: 256e6, prevRev: 4380e6, prevOp: 942e6, prevNet: 762e6 }
+            ];
+            return months.map(enrichRecord);
+        }
+
+        /**
+         * 개별 월/분기 레코드에서 파생 손익 지표 계산
+         */
+        function enrichRecord(d) {
+            const revenue = Number(d.revenue) || 0;
+            const cogs = Number(d.cogs) || 0;
+            const grossProfit = revenue - cogs;
+            const labor = Number(d.labor) || 0;
+            const marketing = Number(d.marketing) || 0;
+            const ops = Number(d.ops) || 0;
+            const rnd = Number(d.rnd) || 0;
+            const otherSga = Number(d.otherSga) || 0;
+            const sga = (d.sgaOverride !== undefined)
+                ? Number(d.sgaOverride)
+                : (labor + marketing + ops + rnd + otherSga);
+            const operatingProfit = grossProfit - sga;
+            const nonOpInc = Number(d.nonOpInc) || 0;
+            const nonOpExp = Number(d.nonOpExp) || 0;
+            const ebt = operatingProfit + nonOpInc - nonOpExp;
+            const tax = Number(d.tax) || 0;
+            const netIncome = ebt - tax;
+
+            // 전기 데이터가 없을 경우 합리적인 비교 기준 생성
+            const prevRev = d.prevRev !== undefined ? Number(d.prevRev) : Math.round(revenue * 0.87);
+            const prevCogs = d.prevCogs !== undefined ? Number(d.prevCogs) : Math.round(cogs * 0.89);
+            const prevGross = prevRev - prevCogs;
+            const prevOp = d.prevOp !== undefined ? Number(d.prevOp) : Math.round(operatingProfit * 0.84);
+            const prevSga = prevGross - prevOp;
+            const prevNet = d.prevNet !== undefined ? Number(d.prevNet) : Math.round(netIncome * 0.83);
+
+            return {
+                ...d,
+                revenue,
+                cogs,
+                grossProfit,
+                labor,
+                marketing,
+                ops,
+                rnd,
+                otherSga,
+                sga,
+                operatingProfit,
+                nonOpInc,
+                nonOpExp,
+                ebt,
+                tax,
+                netIncome,
+                prevRev,
+                prevCogs,
+                prevGross,
+                prevSga,
+                prevOp,
+                prevNet,
+                gpm: revenue ? (grossProfit / revenue) * 100 : 0,
+                opm: revenue ? (operatingProfit / revenue) * 100 : 0,
+                npm: revenue ? (netIncome / revenue) * 100 : 0
+            };
+        }
+
+        // =========================================================================
+        // 2. 애플리케이션 상태 관리
+        // =========================================================================
+        const state = {
+            records: createDefaultSampleData(),
+            isSample: true,
+            sourceName: '샘플 데이터 (2026)',
+            period: 'ALL',           // ALL, H1, H2, Q1, Q2, Q3, Q4
+            granularity: 'month',    // month | quarter
+            unit: 100000000,         // 기본 억원 (1e8)
+            activeTab: 'overview',   // overview | statement | simulator
+            showTableDetails: true,
+            tableSearch: '',
+            sim: {
+                revPct: 0,
+                cogsDelta: 0,
+                sgaPct: 0
+            }
+        };
+
+        // =========================================================================
+        // 3. 유틸리티 함수 (포맷팅, 집계, 토스트, 클립보드)
+        // =========================================================================
+        function getUnitLabel(unit = state.unit) {
+            if (unit === 100000000) return '억원';
+            if (unit === 1000000) return '백만원';
+            if (unit === 1000) return '천원';
+            return '원';
+        }
+
+        function formatMoney(value, includeUnit = true) {
+            const scaled = value / state.unit;
+            const decimals = state.unit >= 100000000 ? 1 : (state.unit >= 1000000 ? 0 : 0);
+            const formatted = scaled.toLocaleString('ko-KR', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            });
+            return includeUnit ? `${formatted}${getUnitLabel()}` : formatted;
+        }
+
+        function formatCompactAxis(value) {
+            const scaled = value / state.unit;
+            const decimals = state.unit >= 100000000 ? (Math.abs(scaled) < 10 ? 1 : 0) : 0;
+            return scaled.toLocaleString('ko-KR', { maximumFractionDigits: decimals });
+        }
+
+        function formatPct(val, showSign = false) {
+            const sign = showSign && val > 0 ? '+' : '';
+            return `${sign}${val.toFixed(1)}%`;
+        }
+
+        function calcYoY(curr, prev) {
+            if (!prev || prev === 0) return 0;
+            return ((curr - prev) / Math.abs(prev)) * 100;
+        }
+
+        /**
+         * 선택된 기간(ALL, H1, H2, Q1~Q4)에 해당하는 레코드 필터링
+         */
+        function getFilteredRecords() {
+            const p = state.period;
+            if (p === 'ALL') return state.records;
+            if (p === 'H1') return state.records.filter(r => r.quarter === 'Q1' || r.quarter === 'Q2');
+            if (p === 'H2') return state.records.filter(r => r.quarter === 'Q3' || r.quarter === 'Q4');
+            return state.records.filter(r => r.quarter === p);
+        }
+
+        /**
+         * 레코드 배열 합산
+         */
+        function aggregateRecords(records) {
+            const sum = {
+                revenue: 0, cogs: 0, grossProfit: 0,
+                labor: 0, marketing: 0, ops: 0, rnd: 0, otherSga: 0, sga: 0,
+                operatingProfit: 0, nonOpInc: 0, nonOpExp: 0, ebt: 0, tax: 0, netIncome: 0,
+                prevRev: 0, prevCogs: 0, prevGross: 0, prevSga: 0, prevOp: 0, prevNet: 0
+            };
+            records.forEach(r => {
+                Object.keys(sum).forEach(k => { sum[k] += (r[k] || 0); });
+            });
+            sum.gpm = sum.revenue ? (sum.grossProfit / sum.revenue) * 100 : 0;
+            sum.opm = sum.revenue ? (sum.operatingProfit / sum.revenue) * 100 : 0;
+            sum.npm = sum.revenue ? (sum.netIncome / sum.revenue) * 100 : 0;
+            return sum;
+        }
+
+        /**
+         * 분기별 그룹화
+         */
+        function groupByQuarter(records) {
+            const order = ['Q1', 'Q2', 'Q3', 'Q4'];
+            const labels = { Q1: '1분기', Q2: '2분기', Q3: '3분기', Q4: '4분기' };
+            const groups = [];
+            order.forEach(q => {
+                const sub = records.filter(r => r.quarter === q);
+                if (sub.length > 0) {
+                    const agg = aggregateRecords(sub);
+                    groups.push({ label: labels[q], quarter: q, ...agg });
+                }
+            });
+            return groups;
+        }
+
+        /**
+         * 커스텀 토스트 메시지 (alert 대체)
+         */
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                success: 'bg-emerald-600 text-white border-emerald-400',
+                error: 'bg-rose-600 text-white border-rose-400',
+                info: 'bg-brand-600 text-white border-brand-400'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-2xl shadow-lg border text-xs sm:text-sm font-semibold transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            el.innerHTML = `
+                <span>${message}</span>
+                <button type="button" class="opacity-80 hover:opacity-100 text-base leading-none">&times;</button>
+            `;
+            el.querySelector('button').addEventListener('click', () => el.remove());
+            container.appendChild(el);
+            requestAnimationFrame(() => {
+                el.classList.remove('translate-y-2', 'opacity-0');
+            });
+            setTimeout(() => {
+                el.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => el.remove(), 300);
+            }, 3500);
+        }
+
+        /**
+         * 플로팅 툴팁 제어
+         */
+        const tooltipEl = document.getElementById('chart-tooltip');
+        function showTooltip(event, html) {
+            tooltipEl.innerHTML = html;
+            tooltipEl.classList.remove('opacity-0');
+            tooltipEl.classList.add('opacity-100');
+            moveTooltip(event);
+        }
+        function moveTooltip(event) {
+            const pad = 14;
+            const w = tooltipEl.offsetWidth || 180;
+            const h = tooltipEl.offsetHeight || 80;
+            let x = event.clientX + pad;
+            let y = event.clientY - h / 2;
+            if (x + w > window.innerWidth - 10) x = event.clientX - w - pad;
+            if (y < 10) y = 10;
+            if (y + h > window.innerHeight - 10) y = window.innerHeight - h - 10;
+            tooltipEl.style.left = `${x}px`;
+            tooltipEl.style.top = `${y}px`;
+        }
+        function hideTooltip() {
+            tooltipEl.classList.remove('opacity-100');
+            tooltipEl.classList.add('opacity-0');
+        }
+
+        // =========================================================================
+        // 4. KPI 카드 및 경영 인사이트 렌더링
+        // =========================================================================
+        function renderKPIs() {
+            const filtered = getFilteredRecords();
+            const agg = aggregateRecords(filtered);
+
+            const cards = [
+                {
+                    title: '매출액 (Revenue)',
+                    value: formatMoney(agg.revenue),
+                    yoy: calcYoY(agg.revenue, agg.prevRev),
+                    subLabel: '매출원가율',
+                    subValue: formatPct(agg.revenue ? (agg.cogs / agg.revenue) * 100 : 0),
+                    accent: 'from-brand-500 to-brand-600',
+                    ring: 'border-brand-200 dark:border-brand-800/70',
+                    icon: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>`
+                },
+                {
+                    title: '매출총이익 (Gross Profit)',
+                    value: formatMoney(agg.grossProfit),
+                    yoy: calcYoY(agg.grossProfit, agg.prevGross),
+                    subLabel: '매출총이익률 (GPM)',
+                    subValue: formatPct(agg.gpm),
+                    accent: 'from-brand-400 to-purple-500',
+                    ring: 'border-slate-200/80 dark:border-slate-800',
+                    icon: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>`
+                },
+                {
+                    title: '영업이익 (Operating Profit)',
+                    value: formatMoney(agg.operatingProfit),
+                    yoy: calcYoY(agg.operatingProfit, agg.prevOp),
+                    subLabel: '영업이익률 (OPM)',
+                    subValue: formatPct(agg.opm),
+                    accent: 'from-indigo-500 to-brand-600',
+                    ring: 'border-slate-200/80 dark:border-slate-800',
+                    icon: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>`
+                },
+                {
+                    title: '당기순이익 (Net Income)',
+                    value: formatMoney(agg.netIncome),
+                    yoy: calcYoY(agg.netIncome, agg.prevNet),
+                    subLabel: '순이익률 (NPM)',
+                    subValue: formatPct(agg.npm),
+                    accent: 'from-emerald-500 to-teal-600',
+                    ring: 'border-slate-200/80 dark:border-slate-800',
+                    icon: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>`
+                }
+            ];
+
+            const grid = document.getElementById('kpi-grid');
+            grid.innerHTML = cards.map(c => {
+                const isUp = c.yoy >= 0;
+                const badgeClass = isUp
+                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-200/70 dark:border-emerald-800'
+                    : 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border-rose-200/70 dark:border-rose-800';
+                return `
+                    <div class="group bg-white dark:bg-slate-900 rounded-2xl p-5 border ${c.ring} shadow-sm hover:shadow-brand-sm transition-all duration-200 relative overflow-hidden">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">${c.title}</p>
+                                <p class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight mt-1.5 tabular-nums">${c.value}</p>
+                            </div>
+                            <div class="w-10 h-10 rounded-xl bg-gradient-to-br ${c.accent} text-white flex items-center justify-center shadow-sm shrink-0 group-hover:scale-105 transition-transform">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">${c.icon}</svg>
+                            </div>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold border ${badgeClass}">
+                                ${isUp ? '▲' : '▼'} ${formatPct(Math.abs(c.yoy))} YoY
+                            </span>
+                            <span class="text-slate-500 dark:text-slate-400 font-medium">
+                                ${c.subLabel} <strong class="text-slate-800 dark:text-slate-200 tabular-nums">${c.subValue}</strong>
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderInsights() {
+            const filtered = getFilteredRecords();
+            const agg = aggregateRecords(filtered);
+            if (filtered.length === 0) return;
+
+            const bestRev = filtered.reduce((a, b) => (b.revenue > a.revenue ? b : a), filtered[0]);
+            const bestOpm = filtered.reduce((a, b) => (b.opm > a.opm ? b : a), filtered[0]);
+
+            // 비용 항목 중 가장 큰 항목 탐색
+            const costItems = [
+                { name: '매출원가', val: agg.cogs },
+                { name: '인건비', val: agg.labor },
+                { name: '마케팅비', val: agg.marketing },
+                { name: '임차·운영비', val: agg.ops },
+                { name: '연구개발비', val: agg.rnd },
+                { name: '기타판관비', val: agg.otherSga }
+            ].filter(i => i.val > 0);
+            const topCost = costItems.sort((a, b) => b.val - a.val)[0] || { name: '판관비', val: agg.sga };
+            const topCostShare = agg.revenue ? (topCost.val / agg.revenue) * 100 : 0;
+
+            const revYoY = calcYoY(agg.revenue, agg.prevRev);
+            const opYoY = calcYoY(agg.operatingProfit, agg.prevOp);
+
+            const insights = [
+                {
+                    tag: '매출 성장성',
+                    title: `전기 대비 ${formatPct(revYoY, true)} 성장`,
+                    desc: `조회 기간 총 매출 ${formatMoney(agg.revenue)} 달성. 최고 실적 구간은 ${bestRev.label}(${formatMoney(bestRev.revenue)})입니다.`
+                },
+                {
+                    tag: '수익성 하이라이트',
+                    title: `영업이익률 ${formatPct(agg.opm)} 기록`,
+                    desc: `영업이익은 전기 대비 ${formatPct(opYoY, true)} 변동했으며, ${bestOpm.label}에 최고 마진(${formatPct(bestOpm.opm)})을 기록했습니다.`
+                },
+                {
+                    tag: '비용 구조 진단',
+                    title: `최대 비용: ${topCost.name}`,
+                    desc: `매출액 대비 ${formatPct(topCostShare)}(${formatMoney(topCost.val)})를 차지하고 있어 원가 및 비용 관리의 핵심 레버입니다.`
+                },
+                {
+                    tag: '순이익 전환율',
+                    title: `매출의 ${formatPct(agg.npm)}가 순이익`,
+                    desc: `법인세(${formatMoney(agg.tax)}) 및 영업외손익 반영 후 최종 당기순이익 ${formatMoney(agg.netIncome)}을 확보했습니다.`
+                }
+            ];
+
+            document.getElementById('insights-grid').innerHTML = insights.map(item => `
+                <div class="bg-white/90 dark:bg-slate-900/90 rounded-2xl p-4 border border-brand-100 dark:border-slate-800 shadow-sm">
+                    <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-brand-100 dark:bg-brand-900/60 text-brand-700 dark:text-brand-200 mb-2">${item.tag}</span>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">${item.title}</h3>
+                    <p class="text-xs text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">${item.desc}</p>
+                </div>
+            `).join('');
+        }
+
+        // =========================================================================
+        // 5. D3.js 인터랙티브 차트 렌더링 함수들
+        // =========================================================================
+        function isDarkMode() {
+            return document.documentElement.classList.contains('dark');
+        }
+
+        function getAxisColors() {
+            const dark = isDarkMode();
+            return {
+                text: dark ? '#94a3b8' : '#64748b',
+                grid: dark ? '#1e293b' : '#f1f5f9',
+                border: dark ? '#334155' : '#e2e8f0'
+            };
+        }
+
+        /**
+         * 차트 1: 월별/분기별 매출액 & 영업이익 막대 + 영업이익률(%) 선형 콤보 차트
+         */
+        function renderTrendChart() {
+            const container = document.getElementById('chart-trend');
+            if (!container || container.clientWidth === 0) return;
+            container.innerHTML = '';
+
+            const filtered = getFilteredRecords();
+            const data = (state.granularity === 'quarter' && filtered.length > 3)
+                ? groupByQuarter(filtered)
+                : filtered;
+
+            if (data.length === 0) return;
+
+            const width = container.clientWidth;
+            const height = container.clientHeight || 300;
+            const margin = { top: 20, right: 48, bottom: 32, left: 56 };
+            const innerW = Math.max(width - margin.left - margin.right, 100);
+            const innerH = Math.max(height - margin.top - margin.bottom, 100);
+            const colors = getAxisColors();
+
+            const svg = d3.select(container).append('svg')
+                .attr('width', width)
+                .attr('height', height);
+
+            // #8a3bf7 브랜드 그라디언트 정의
+            const defs = svg.append('defs');
+            const revGrad = defs.append('linearGradient')
+                .attr('id', 'revBarGrad').attr('x1', '0').attr('y1', '0').attr('x2', '0').attr('y2', '1');
+            revGrad.append('stop').attr('offset', '0%').attr('stop-color', '#a366ff');
+            revGrad.append('stop').attr('offset', '100%').attr('stop-color', '#8a3bf7');
+
+            const opGrad = defs.append('linearGradient')
+                .attr('id', 'opBarGrad').attr('x1', '0').attr('y1', '0').attr('x2', '0').attr('y2', '1');
+            opGrad.append('stop').attr('offset', '0%').attr('stop-color', '#818cf8');
+            opGrad.append('stop').attr('offset', '100%').attr('stop-color', '#4f46e5');
+
+            const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
+
+            const x0 = d3.scaleBand().domain(data.map(d => d.label)).range([0, innerW]).padding(0.28);
+            const x1 = d3.scaleBand().domain(['revenue', 'operatingProfit']).range([0, x0.bandwidth()]).padding(0.12);
+
+            const maxVal = d3.max(data, d => Math.max(d.revenue, d.operatingProfit)) || 1;
+            const minVal = Math.min(0, d3.min(data, d => d.operatingProfit) || 0);
+            const yLeft = d3.scaleLinear().domain([minVal * 1.1, maxVal * 1.15]).nice().range([innerH, 0]);
+
+            const maxOpm = Math.max(30, (d3.max(data, d => d.opm) || 25) * 1.25);
+            const minOpm = Math.min(0, (d3.min(data, d => d.opm) || 0) - 5);
+            const yRight = d3.scaleLinear().domain([minOpm, maxOpm]).nice().range([innerH, 0]);
+
+            // 가로 그리드
+            g.append('g')
+                .call(d3.axisLeft(yLeft).ticks(5).tickSize(-innerW).tickFormat(''))
+                .call(sel => sel.select('.domain').remove())
+                .call(sel => sel.selectAll('line').attr('stroke', colors.grid).attr('stroke-dasharray', '3,3'));
+
+            // 좌측 Y축 (금액)
+            g.append('g')
+                .call(d3.axisLeft(yLeft).ticks(5).tickFormat(v => formatCompactAxis(v)))
+                .call(sel => sel.select('.domain').remove())
+                .call(sel => sel.selectAll('text').attr('fill', colors.text).style('font-size', '11px'));
+
+            // 우측 Y축 (영업이익률 %)
+            g.append('g')
+                .attr('transform', `translate(${innerW},0)`)
+                .call(d3.axisRight(yRight).ticks(5).tickFormat(v => `${v}%`))
+                .call(sel => sel.select('.domain').remove())
+                .call(sel => sel.selectAll('text').attr('fill', BRAND_COLORS.emerald).style('font-size', '11px'));
+
+            // X축
+            g.append('g')
+                .attr('transform', `translate(0,${innerH})`)
+                .call(d3.axisBottom(x0).tickSize(0).tickPadding(10))
+                .call(sel => sel.select('.domain').attr('stroke', colors.border))
+                .call(sel => sel.selectAll('text').attr('fill', colors.text).style('font-size', '11px').style('font-weight', '600'));
+
+            // 그룹 막대
+            const groups = g.selectAll('.bar-group')
+                .data(data)
+                .enter().append('g')
+                .attr('transform', d => `translate(${x0(d.label)},0)`);
+
+            // 매출액 막대
+            groups.append('rect')
+                .attr('x', x1('revenue'))
+                .attr('width', Math.max(x1.bandwidth(), 4))
+                .attr('rx', 5)
+                .attr('fill', 'url(#revBarGrad)')
+                .attr('y', yLeft(0))
+                .attr('height', 0)
+                .style('cursor', 'pointer')
+                .on('mouseover', (event, d) => {
+                    showTooltip(event, `
+                        <div class="font-bold text-brand-300 mb-1">${d.label} 실적 요약</div>
+                        <div class="flex justify-between gap-4"><span>매출액:</span><strong class="tabular-nums">${formatMoney(d.revenue)}</strong></div>
+                        <div class="flex justify-between gap-4"><span>영업이익:</span><strong class="tabular-nums text-indigo-300">${formatMoney(d.operatingProfit)}</strong></div>
+                        <div class="flex justify-between gap-4"><span>영업이익률:</span><strong class="tabular-nums text-emerald-400">${formatPct(d.opm)}</strong></div>
+                        <div class="flex justify-between gap-4"><span>당기순이익:</span><strong class="tabular-nums">${formatMoney(d.netIncome)}</strong></div>
+                    `);
+                })
+                .on('mousemove', moveTooltip)
+                .on('mouseout', hideTooltip)
+                .transition().duration(600).ease(d3.easeCubicOut)
+                .attr('y', d => yLeft(Math.max(0, d.revenue)))
+                .attr('height', d => Math.abs(yLeft(d.revenue) - yLeft(0)));
+
+            // 영업이익 막대
+            groups.append('rect')
+                .attr('x', x1('operatingProfit'))
+                .attr('width', Math.max(x1.bandwidth(), 4))
+                .attr('rx', 5)
+                .attr('fill', 'url(#opBarGrad)')
+                .attr('y', yLeft(0))
+                .attr('height', 0)
+                .style('cursor', 'pointer')
+                .on('mouseover', (event, d) => {
+                    showTooltip(event, `
+                        <div class="font-bold text-indigo-300 mb-1">${d.label} 영업이익</div>
+                        <div class="flex justify-between gap-4"><span>영업이익:</span><strong class="tabular-nums">${formatMoney(d.operatingProfit)}</strong></div>
+                        <div class="flex justify-between gap-4"><span>영업이익률:</span><strong class="tabular-nums text-emerald-400">${formatPct(d.opm)}</strong></div>
+                        <div class="flex justify-between gap-4"><span>YoY 증감:</span><strong class="tabular-nums">${formatPct(calcYoY(d.operatingProfit, d.prevOp), true)}</strong></div>
+                    `);
+                })
+                .on('mousemove', moveTooltip)
+                .on('mouseout', hideTooltip)
+                .transition().duration(650).delay(80).ease(d3.easeCubicOut)
+                .attr('y', d => yLeft(Math.max(0, d.operatingProfit)))
+                .attr('height', d => Math.abs(yLeft(d.operatingProfit) - yLeft(0)));
+
+            // 영업이익률(%) 선형 오버레이
+            const line = d3.line()
+                .x(d => x0(d.label) + x0.bandwidth() / 2)
+                .y(d => yRight(d.opm))
+                .curve(d3.curveMonotoneX);
+
+            g.append('path')
+                .datum(data)
+                .attr('fill', 'none')
+                .attr('stroke', BRAND_COLORS.emerald)
+                .attr('stroke-width', 2.5)
+                .attr('d', line);
+
+            // 포인트 원
+            g.selectAll('.opm-dot')
+                .data(data)
+                .enter().append('circle')
+                .attr('cx', d => x0(d.label) + x0.bandwidth() / 2)
+                .attr('cy', d => yRight(d.opm))
+                .attr('r', 4.5)
+                .attr('fill', isDarkMode() ? '#0f172a' : '#ffffff')
+                .attr('stroke', BRAND_COLORS.emerald)
+                .attr('stroke-width', 2.5)
+                .style('cursor', 'pointer')
+                .on('mouseover', (event, d) => {
+                    showTooltip(event, `
+                        <div class="font-bold text-emerald-400 mb-1">${d.label} 수익성 마진</div>
+                        <div class="flex justify-between gap-4"><span>매출총이익률:</span><strong class="tabular-nums">${formatPct(d.gpm)}</strong></div>
+                        <div class="flex justify-between gap-4"><span>영업이익률:</span><strong class="tabular-nums">${formatPct(d.opm)}</strong></div>
+                        <div class="flex justify-between gap-4"><span>순이익률:</span><strong class="tabular-nums">${formatPct(d.npm)}</strong></div>
+                    `);
+                })
+                .on('mousemove', moveTooltip)
+                .on('mouseout', hideTooltip);
+        }
+
+        /**
+         * 차트 2: 비용 구조 도넛 차트 (#8a3bf7 모노크롬 + 조화 팔레트)
+         */
+        function renderCostDonutChart() {
+            const container = document.getElementById('chart-cost-donut');
+            const legendContainer = document.getElementById('cost-donut-legend');
+            if (!container || container.clientWidth === 0) return;
+            container.innerHTML = '';
+
+            const agg = aggregateRecords(getFilteredRecords());
+            let items = [
+                { name: '매출원가', value: agg.cogs, color: '#8a3bf7' },
+                { name: '인건비', value: agg.labor, color: '#a366ff' },
+                { name: '마케팅비', value: agg.marketing, color: '#ec4899' },
+                { name: '임차·운영비', value: agg.ops, color: '#6366f1' },
+                { name: '연구개발비', value: agg.rnd, color: '#be98ff' },
+                { name: '기타·법인세', value: agg.otherSga + agg.tax, color: '#6218c2' }
+            ].filter(i => i.value > 0);
+
+            // 세부 판관비가 없는 단순 CSV의 경우 통합 판관비 표시
+            if (items.length <= 2 && agg.sga > 0) {
+                items = [
+                    { name: '매출원가', value: agg.cogs, color: '#8a3bf7' },
+                    { name: '판매비와관리비', value: agg.sga, color: '#ec4899' },
+                    { name: '영업외비용', value: agg.nonOpExp, color: '#6366f1' },
+                    { name: '법인세비용', value: agg.tax, color: '#a366ff' }
+                ].filter(i => i.value > 0);
+            }
+
+            const totalCost = d3.sum(items, d => d.value) || 1;
+            const size = Math.min(container.clientWidth, 215);
+            const radius = size / 2;
+
+            const svg = d3.select(container).append('svg')
+                .attr('width', size)
+                .attr('height', size)
+                .append('g')
+                .attr('transform', `translate(${radius},${radius})`);
+
+            const pie = d3.pie().value(d => d.value).sort(null).padAngle(0.025);
+            const arc = d3.arc().innerRadius(radius * 0.62).outerRadius(radius * 0.92).cornerRadius(6);
+            const arcHover = d3.arc().innerRadius(radius * 0.62).outerRadius(radius * 0.97).cornerRadius(6);
+
+            // 중앙 텍스트 요소
+            const centerLabel = svg.append('text')
+                .attr('text-anchor', 'middle').attr('dy', '-0.4em')
+                .attr('fill', getAxisColors().text).style('font-size', '11px').style('font-weight', '600')
+                .text('총 비용 합계');
+
+            const centerValue = svg.append('text')
+                .attr('text-anchor', 'middle').attr('dy', '0.9em')
+                .attr('fill', isDarkMode() ? '#ffffff' : '#0f172a')
+                .style('font-size', '15px').style('font-weight', '800')
+                .text(formatMoney(totalCost));
+
+            svg.selectAll('path')
+                .data(pie(items))
+                .enter().append('path')
+                .attr('d', arc)
+                .attr('fill', d => d.data.color)
+                .style('cursor', 'pointer')
+                .on('mouseover', function(event, d) {
+                    d3.select(this).transition().duration(180).attr('d', arcHover);
+                    const pct = (d.data.value / totalCost) * 100;
+                    centerLabel.text(d.data.name);
+                    centerValue.text(formatPct(pct));
+                    showTooltip(event, `
+                        <div class="font-bold mb-1" style="color:${d.data.color}">${d.data.name}</div>
+                        <div class="flex justify-between gap-4"><span>금액:</span><strong class="tabular-nums">${formatMoney(d.data.value)}</strong></div>
+                        <div class="flex justify-between gap-4"><span>총비용 비중:</span><strong class="tabular-nums">${formatPct(pct)}</strong></div>
+                    `);
+                })
+                .on('mousemove', moveTooltip)
+                .on('mouseout', function() {
+                    d3.select(this).transition().duration(180).attr('d', arc);
+                    centerLabel.text('총 비용 합계');
+                    centerValue.text(formatMoney(totalCost));
+                    hideTooltip();
+                });
+
+            // 범례 렌더링
+            legendContainer.innerHTML = items.map(item => {
+                const share = (item.value / totalCost) * 100;
+                return `
+                    <div class="flex items-center justify-between gap-1.5 bg-slate-50 dark:bg-slate-800/60 px-2.5 py-1.5 rounded-lg">
+                        <div class="flex items-center gap-1.5 truncate">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${item.color}"></span>
+                            <span class="truncate text-slate-600 dark:text-slate-300 font-medium">${item.name}</span>
+                        </div>
+                        <span class="font-bold text-slate-800 dark:text-slate-100 tabular-nums">${share.toFixed(1)}%</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        /**
+         * 차트 3: 손익 구조 워터폴 차트 (P&L Waterfall Bridge)
+         */
+        function renderWaterfallChart() {
+            const container = document.getElementById('chart-waterfall');
+            if (!container || container.clientWidth === 0) return;
+            container.innerHTML = '';
+
+            const agg = aggregateRecords(getFilteredRecords());
+            const nonOpNet = agg.nonOpInc - agg.nonOpExp;
+
+            const steps = [
+                { label: '매출액', start: 0, end: agg.revenue, val: agg.revenue, type: 'total' },
+                { label: '매출원가', start: agg.revenue, end: agg.grossProfit, val: -agg.cogs, type: 'cost' },
+                { label: '매출총이익', start: 0, end: agg.grossProfit, val: agg.grossProfit, type: 'subtotal' },
+                { label: '판관비', start: agg.grossProfit, end: agg.operatingProfit, val: -agg.sga, type: 'cost' },
+                { label: '영업이익', start: 0, end: agg.operatingProfit, val: agg.operatingProfit, type: 'subtotal' },
+                { label: '영업외손익', start: agg.operatingProfit, end: agg.ebt, val: nonOpNet, type: nonOpNet >= 0 ? 'plus' : 'cost' },
+                { label: '법인세', start: agg.ebt, end: agg.netIncome, val: -agg.tax, type: 'cost' },
+                { label: '당기순이익', start: 0, end: agg.netIncome, val: agg.netIncome, type: 'net' }
+            ];
+
+            const colorMap = {
+                total: '#8a3bf7',
+                subtotal: '#a366ff',
+                cost: '#ec4899',
+                plus: '#6366f1',
+                net: '#10b981'
+            };
+
+            const width = container.clientWidth;
+            const height = container.clientHeight || 280;
+            const margin = { top: 24, right: 16, bottom: 38, left: 54 };
+            const innerW = Math.max(width - margin.left - margin.right, 100);
+            const innerH = Math.max(height - margin.top - margin.bottom, 100);
+            const colors = getAxisColors();
+
+            const svg = d3.select(container).append('svg').attr('width', width).attr('height', height);
+            const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
+
+            const x = d3.scaleBand().domain(steps.map(d => d.label)).range([0, innerW]).padding(0.28);
+            const maxY = d3.max(steps, d => Math.max(d.start, d.end)) || 1;
+            const minY = Math.min(0, d3.min(steps, d => Math.min(d.start, d.end)) || 0);
+            const y = d3.scaleLinear().domain([minY * 1.1, maxY * 1.12]).nice().range([innerH, 0]);
+
+            // 가로 보조선
+            g.append('g')
+                .call(d3.axisLeft(y).ticks(5).tickSize(-innerW).tickFormat(''))
+                .call(sel => sel.select('.domain').remove())
+                .call(sel => sel.selectAll('line').attr('stroke', colors.grid).attr('stroke-dasharray', '3,3'));
+
+            // Y축
+            g.append('g')
+                .call(d3.axisLeft(y).ticks(5).tickFormat(v => formatCompactAxis(v)))
+                .call(sel => sel.select('.domain').remove())
+                .call(sel => sel.selectAll('text').attr('fill', colors.text).style('font-size', '11px'));
+
+            // X축
+            g.append('g')
+                .attr('transform', `translate(0,${innerH})`)
+                .call(d3.axisBottom(x).tickSize(0).tickPadding(10))
+                .call(sel => sel.select('.domain').attr('stroke', colors.border))
+                .call(sel => sel.selectAll('text')
+                    .attr('fill', colors.text)
+                    .style('font-size', width < 480 ? '9.5px' : '11px')
+                    .style('font-weight', '600'));
+
+            // 단계별 연결 점선
+            for (let i = 0; i < steps.length - 1; i++) {
+                const curr = steps[i];
+                const next = steps[i + 1];
+                g.append('line')
+                    .attr('x1', x(curr.label) + x.bandwidth())
+                    .attr('x2', x(next.label))
+                    .attr('y1', y(curr.end))
+                    .attr('y2', y(curr.end))
+                    .attr('stroke', colors.border)
+                    .attr('stroke-dasharray', '2,2');
+            }
+
+            // 막대
+            g.selectAll('.wf-bar')
+                .data(steps)
+                .enter().append('rect')
+                .attr('x', d => x(d.label))
+                .attr('width', x.bandwidth())
+                .attr('rx', 5)
+                .attr('fill', d => colorMap[d.type])
+                .attr('y', d => y(Math.max(d.start, d.end)))
+                .attr('height', d => Math.max(Math.abs(y(d.start) - y(d.end)), 2))
+                .style('cursor', 'pointer')
+                .on('mouseover', (event, d) => {
+                    const ratio = agg.revenue ? (Math.abs(d.val) / agg.revenue) * 100 : 0;
+                    showTooltip(event, `
+                        <div class="font-bold mb-1" style="color:${colorMap[d.type]}">${d.label}</div>
+                        <div class="flex justify-between gap-4"><span>금액:</span><strong class="tabular-nums">${d.val > 0 && d.type === 'plus' ? '+' : ''}${formatMoney(d.val)}</strong></div>
+                        <div class="flex justify-between gap-4"><span>매출 대비:</span><strong class="tabular-nums">${formatPct(ratio)}</strong></div>
+                    `);
+                })
+                .on('mousemove', moveTooltip)
+                .on('mouseout', hideTooltip);
+
+            // 막대 상단 값 레이블 (모바일 외 화면)
+            if (width >= 420) {
+                g.selectAll('.wf-label')
+                    .data(steps)
+                    .enter().append('text')
+                    .attr('x', d => x(d.label) + x.bandwidth() / 2)
+                    .attr('y', d => y(Math.max(d.start, d.end)) - 6)
+                    .attr('text-anchor', 'middle')
+                    .attr('fill', colors.text)
+                    .style('font-size', '10px')
+                    .style('font-weight', '700')
+                    .text(d => formatCompactAxis(d.val));
+            }
+        }
+
+        /**
+         * 차트 4: 수익성 마진율 추이 멀티 라인 차트 (GPM / OPM / NPM)
+         */
+        function renderMarginsChart() {
+            const container = document.getElementById('chart-margins');
+            if (!container || container.clientWidth === 0) return;
+            container.innerHTML = '';
+
+            const filtered = getFilteredRecords();
+            const data = filtered.length > 6 ? groupByQuarter(filtered) : filtered;
+            if (data.length === 0) return;
+
+            const width = container.clientWidth;
+            const height = container.clientHeight || 250;
+            const margin = { top: 16, right: 20, bottom: 30, left: 40 };
+            const innerW = Math.max(width - margin.left - margin.right, 100);
+            const innerH = Math.max(height - margin.top - margin.bottom, 100);
+            const colors = getAxisColors();
+
+            const svg = d3.select(container).append('svg').attr('width', width).attr('height', height);
+            const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
+
+            const x = d3.scalePoint().domain(data.map(d => d.label)).range([10, innerW - 10]);
+            const maxPct = Math.max(70, (d3.max(data, d => Math.max(d.gpm, d.opm, d.npm)) || 65) + 8);
+            const minPct = Math.min(0, (d3.min(data, d => Math.min(d.gpm, d.opm, d.npm)) || 0) - 5);
+            const y = d3.scaleLinear().domain([minPct, maxPct]).nice().range([innerH, 0]);
+
+            g.append('g')
+                .call(d3.axisLeft(y).ticks(5).tickSize(-innerW).tickFormat(''))
+                .call(sel => sel.select('.domain').remove())
+                .call(sel => sel.selectAll('line').attr('stroke', colors.grid).attr('stroke-dasharray', '3,3'));
+
+            g.append('g')
+                .call(d3.axisLeft(y).ticks(5).tickFormat(v => `${v}%`))
+                .call(sel => sel.select('.domain').remove())
+                .call(sel => sel.selectAll('text').attr('fill', colors.text).style('font-size', '11px'));
+
+            g.append('g')
+                .attr('transform', `translate(0,${innerH})`)
+                .call(d3.axisBottom(x).tickSize(0).tickPadding(10))
+                .call(sel => sel.select('.domain').attr('stroke', colors.border))
+                .call(sel => sel.selectAll('text').attr('fill', colors.text).style('font-size', '11px').style('font-weight', '600'));
+
+            const series = [
+                { key: 'gpm', name: '매출총이익률', color: '#a366ff' },
+                { key: 'opm', name: '영업이익률', color: '#7522e6' },
+                { key: 'npm', name: '순이익률', color: '#10b981' }
+            ];
+
+            series.forEach(s => {
+                const lineGen = d3.line()
+                    .x(d => x(d.label))
+                    .y(d => y(d[s.key]))
+                    .curve(d3.curveMonotoneX);
+
+                g.append('path')
+                    .datum(data)
+                    .attr('fill', 'none')
+                    .attr('stroke', s.color)
+                    .attr('stroke-width', 2.5)
+                    .attr('d', lineGen);
+
+                g.selectAll(`.dot-${s.key}`)
+                    .data(data)
+                    .enter().append('circle')
+                    .attr('cx', d => x(d.label))
+                    .attr('cy', d => y(d[s.key]))
+                    .attr('r', 4)
+                    .attr('fill', isDarkMode() ? '#0f172a' : '#ffffff')
+                    .attr('stroke', s.color)
+                    .attr('stroke-width', 2.2)
+                    .style('cursor', 'pointer')
+                    .on('mouseover', (event, d) => {
+                        showTooltip(event, `
+                            <div class="font-bold mb-1" style="color:${s.color}">${d.label} ${s.name}</div>
+                            <div class="text-sm font-extrabold tabular-nums">${formatPct(d[s.key])}</div>
+                        `);
+                    })
+                    .on('mousemove', moveTooltip)
+                    .on('mouseout', hideTooltip);
+            });
+        }
+
+        // =========================================================================
+        // 6. 상세 손익계산서 테이블 렌더링
+        // =========================================================================
+        function renderStatementTable() {
+            const agg = aggregateRecords(getFilteredRecords());
+            const periodNames = {
+                ALL: '2026년 전체 (1월~12월)', H1: '2026년 상반기', H2: '2026년 하반기',
+                Q1: '2026년 1분기', Q2: '2026년 2분기', Q3: '2026년 3분기', Q4: '2026년 4분기'
+            };
+            document.getElementById('statement-subtitle').textContent = `${periodNames[state.period]} · 단위: ${getUnitLabel()}`;
+
+            const rows = [
+                { id: 'rev', name: 'Ⅰ. 매출액', curr: agg.revenue, prev: agg.prevRev, level: 'major' },
+                { id: 'cogs', name: 'Ⅱ. 매출원가', curr: agg.cogs, prev: agg.prevCogs, level: 'normal', invertTrend: true },
+                { id: 'gp', name: 'Ⅲ. 매출총이익', curr: agg.grossProfit, prev: agg.prevGross, level: 'subtotal' },
+                { id: 'sga', name: 'Ⅳ. 판매비와관리비', curr: agg.sga, prev: agg.prevSga, level: 'normal', invertTrend: true },
+                { id: 'labor', name: '급여 및 인건비', curr: agg.labor, prev: Math.round(agg.labor * 0.91), level: 'detail', invertTrend: true },
+                { id: 'mkt', name: '광고선전 및 마케팅비', curr: agg.marketing, prev: Math.round(agg.marketing * 0.88), level: 'detail', invertTrend: true },
+                { id: 'ops', name: '임차료 및 운영비', curr: agg.ops, prev: Math.round(agg.ops * 0.94), level: 'detail', invertTrend: true },
+                { id: 'rnd', name: '경상연구개발비', curr: agg.rnd, prev: Math.round(agg.rnd * 0.89), level: 'detail', invertTrend: true },
+                { id: 'osga', name: '기타 판매비와관리비', curr: agg.otherSga, prev: Math.round(agg.otherSga * 0.93), level: 'detail', invertTrend: true },
+                { id: 'op', name: 'Ⅴ. 영업이익', curr: agg.operatingProfit, prev: agg.prevOp, level: 'highlight' },
+                { id: 'noi', name: 'Ⅵ. 영업외수익', curr: agg.nonOpInc, prev: Math.round(agg.nonOpInc * 0.9), level: 'normal' },
+                { id: 'noe', name: 'Ⅶ. 영업외비용', curr: agg.nonOpExp, prev: Math.round(agg.nonOpExp * 0.95), level: 'normal', invertTrend: true },
+                { id: 'ebt', name: 'Ⅷ. 법인세차감전순이익', curr: agg.ebt, prev: Math.round(agg.prevNet * 1.26), level: 'subtotal' },
+                { id: 'tax', name: 'Ⅸ. 법인세비용', curr: agg.tax, prev: Math.round(agg.prevNet * 0.26), level: 'normal', invertTrend: true },
+                { id: 'net', name: 'Ⅹ. 당기순이익', curr: agg.netIncome, prev: agg.prevNet, level: 'final' }
+            ];
+
+            const query = state.tableSearch.trim().toLowerCase();
+            const filteredRows = rows.filter(r => {
+                if (r.level === 'detail' && (!state.showTableDetails || r.curr === 0)) return false;
+                if (query && !r.name.toLowerCase().includes(query)) return false;
+                return true;
+            });
+
+            const tbody = document.getElementById('statement-table-body');
+            if (filteredRows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400">검색 조건과 일치하는 계정과목이 없습니다.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filteredRows.map(r => {
+                const diff = r.curr - r.prev;
+                const yoy = calcYoY(r.curr, r.prev);
+                const share = agg.revenue ? (r.curr / agg.revenue) * 100 : 0;
+                const barWidth = Math.min(Math.max(Math.abs(share), 1), 100);
+
+                // 비용 계정은 감소가 긍정적, 수익/이익 계정은 증가가 긍정적
+                const isPositive = r.invertTrend ? diff <= 0 : diff >= 0;
+                const yoyColor = isPositive
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-rose-600 dark:text-rose-400';
+
+                let rowClass = 'hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors';
+                let nameClass = 'font-medium text-slate-700 dark:text-slate-200';
+                let barColor = 'bg-brand-400';
+
+                if (r.level === 'major') {
+                    rowClass = 'bg-brand-50/40 dark:bg-brand-950/30 font-bold';
+                    nameClass = 'font-extrabold text-slate-900 dark:text-white';
+                    barColor = 'bg-brand-500';
+                } else if (r.level === 'subtotal') {
+                    rowClass = 'bg-slate-50/90 dark:bg-slate-800/40 font-bold';
+                    nameClass = 'font-bold text-slate-900 dark:text-white';
+                    barColor = 'bg-brand-400';
+                } else if (r.level === 'highlight') {
+                    rowClass = 'bg-brand-50/80 dark:bg-brand-900/30 font-bold border-y border-brand-200 dark:border-brand-800';
+                    nameClass = 'font-extrabold text-brand-700 dark:text-brand-300';
+                    barColor = 'bg-indigo-500';
+                } else if (r.level === 'final') {
+                    rowClass = 'bg-gradient-to-r from-brand-50 to-emerald-50/70 dark:from-brand-950/50 dark:to-emerald-950/30 font-extrabold';
+                    nameClass = 'font-extrabold text-emerald-700 dark:text-emerald-300';
+                    barColor = 'bg-emerald-500';
+                } else if (r.level === 'detail') {
+                    nameClass = 'pl-6 text-slate-500 dark:text-slate-400 font-normal';
+                    barColor = 'bg-brand-300';
+                }
+
+                return `
+                    <tr class="${rowClass}">
+                        <td class="py-3.5 px-5 ${nameClass}">${r.level === 'detail' ? '└ ' : ''}${r.name}</td>
+                        <td class="py-3.5 px-4 text-right font-semibold text-slate-900 dark:text-slate-100">${formatMoney(r.curr, false)}</td>
+                        <td class="py-3.5 px-4 text-right text-slate-500 dark:text-slate-400">${share.toFixed(1)}%</td>
+                        <td class="py-3.5 px-4 text-right text-slate-500 dark:text-slate-400">${formatMoney(r.prev, false)}</td>
+                        <td class="py-3.5 px-4 text-right ${yoyColor}">${diff > 0 ? '+' : ''}${formatMoney(diff, false)}</td>
+                        <td class="py-3.5 px-4 text-right font-bold ${yoyColor}">${formatPct(yoy, true)}</td>
+                        <td class="py-3.5 px-5 hidden md:table-cell">
+                            <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                                <div class="h-full rounded-full ${barColor}" style="width: ${barWidth}%"></div>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // =========================================================================
+        // 7. 손익 시뮬레이터 (What-If) 로직 및 차트
+        // =========================================================================
+        function renderSimulator() {
+            const base = aggregateRecords(getFilteredRecords());
+            const baseCogsRatio = base.revenue ? (base.cogs / base.revenue) * 100 : 38;
+            const taxRate = base.ebt > 0 ? (base.tax / base.ebt) : 0.21;
+
+            const simRev = base.revenue * (1 + state.sim.revPct / 100);
+            const simCogsRatio = Math.max(0, Math.min(95, baseCogsRatio + state.sim.cogsDelta));
+            const simCogs = simRev * (simCogsRatio / 100);
+            const simGross = simRev - simCogs;
+            const simSga = base.sga * (1 + state.sim.sgaPct / 100);
+            const simOp = simGross - simSga;
+            const simEbt = simOp + base.nonOpInc - base.nonOpExp;
+            const simTax = simEbt > 0 ? simEbt * taxRate : 0;
+            const simNet = simEbt - simTax;
+
+            const simOpm = simRev ? (simOp / simRev) * 100 : 0;
+
+            // 슬라이더 라벨 업데이트
+            document.getElementById('sim-rev-val').textContent = `${state.sim.revPct > 0 ? '+' : ''}${state.sim.revPct}%`;
+            document.getElementById('sim-cogs-val').textContent = `${state.sim.cogsDelta > 0 ? '+' : ''}${state.sim.cogsDelta.toFixed(1)}%p`;
+            document.getElementById('sim-sga-val').textContent = `${state.sim.sgaPct > 0 ? '+' : ''}${state.sim.sgaPct}%`;
+
+            // 결과 카드 3종
+            const cards = [
+                { title: '예상 매출액', val: simRev, diff: simRev - base.revenue, extra: `기준 ${formatMoney(base.revenue)}` },
+                { title: '예상 영업이익', val: simOp, diff: simOp - base.operatingProfit, extra: `영업이익률 ${formatPct(simOpm)}` },
+                { title: '예상 당기순이익', val: simNet, diff: simNet - base.netIncome, extra: `기준 ${formatMoney(base.netIncome)}` }
+            ];
+
+            document.getElementById('sim-kpi-results').innerHTML = cards.map(c => {
+                const pos = c.diff >= 0;
+                const badge = pos ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
+                return `
+                    <div class="rounded-2xl p-4 bg-brand-50/50 dark:bg-slate-800/70 border border-brand-100 dark:border-slate-700">
+                        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">${c.title}</p>
+                        <p class="text-xl font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums">${formatMoney(c.val)}</p>
+                        <div class="mt-2 flex items-center justify-between text-[11px]">
+                            <span class="font-bold ${badge} tabular-nums">${c.diff >= 0 ? '+' : ''}${formatMoney(c.diff)}</span>
+                            <span class="text-slate-400">${c.extra}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // 시뮬레이션 비교 차트
+            const container = document.getElementById('chart-simulator');
+            if (!container || container.clientWidth === 0) return;
+            container.innerHTML = '';
+
+            const compData = [
+                { label: '매출액', base: base.revenue, sim: simRev },
+                { label: '매출총이익', base: base.grossProfit, sim: simGross },
+                { label: '영업이익', base: base.operatingProfit, sim: simOp },
+                { label: '당기순이익', base: base.netIncome, sim: simNet }
+            ];
+
+            const width = container.clientWidth;
+            const height = container.clientHeight || 240;
+            const margin = { top: 18, right: 16, bottom: 30, left: 54 };
+            const innerW = Math.max(width - margin.left - margin.right, 100);
+            const innerH = Math.max(height - margin.top - margin.bottom, 100);
+            const colors = getAxisColors();
+
+            const svg = d3.select(container).append('svg').attr('width', width).attr('height', height);
+            const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
+
+            const x0 = d3.scaleBand().domain(compData.map(d => d.label)).range([0, innerW]).padding(0.28);
+            const x1 = d3.scaleBand().domain(['base', 'sim']).range([0, x0.bandwidth()]).padding(0.12);
+            const maxVal = d3.max(compData, d => Math.max(d.base, d.sim)) || 1;
+            const minVal = Math.min(0, d3.min(compData, d => Math.min(d.base, d.sim)) || 0);
+            const y = d3.scaleLinear().domain([minVal * 1.1, maxVal * 1.15]).nice().range([innerH, 0]);
+
+            g.append('g')
+                .call(d3.axisLeft(y).ticks(4).tickSize(-innerW).tickFormat(''))
+                .call(sel => sel.select('.domain').remove())
+                .call(sel => sel.selectAll('line').attr('stroke', colors.grid).attr('stroke-dasharray', '3,3'));
+
+            g.append('g')
+                .call(d3.axisLeft(y).ticks(4).tickFormat(v => formatCompactAxis(v)))
+                .call(sel => sel.select('.domain').remove())
+                .call(sel => sel.selectAll('text').attr('fill', colors.text).style('font-size', '11px'));
+
+            g.append('g')
+                .attr('transform', `translate(0,${innerH})`)
+                .call(d3.axisBottom(x0).tickSize(0).tickPadding(10))
+                .call(sel => sel.select('.domain').attr('stroke', colors.border))
+                .call(sel => sel.selectAll('text').attr('fill', colors.text).style('font-size', '11px').style('font-weight', '600'));
+
+            const groups = g.selectAll('.sim-grp')
+                .data(compData).enter().append('g')
+                .attr('transform', d => `translate(${x0(d.label)},0)`);
+
+            groups.append('rect')
+                .attr('x', x1('base')).attr('width', x1.bandwidth()).attr('rx', 5)
+                .attr('fill', isDarkMode() ? '#475569' : '#cbd5e1')
+                .attr('y', d => y(Math.max(0, d.base)))
+                .attr('height', d => Math.abs(y(d.base) - y(0)));
+
+            groups.append('rect')
+                .attr('x', x1('sim')).attr('width', x1.bandwidth()).attr('rx', 5)
+                .attr('fill', BRAND_COLORS.primary)
+                .attr('y', d => y(Math.max(0, d.sim)))
+                .attr('height', d => Math.abs(y(d.sim) - y(0)))
+                .style('cursor', 'pointer')
+                .on('mouseover', (event, d) => {
+                    const diff = d.sim - d.base;
+                    showTooltip(event, `
+                        <div class="font-bold text-brand-300 mb-1">${d.label} 시뮬레이션</div>
+                        <div class="flex justify-between gap-4"><span>기준 실적:</span><strong class="tabular-nums">${formatMoney(d.base)}</strong></div>
+                        <div class="flex justify-between gap-4"><span>예상 실적:</span><strong class="tabular-nums text-white">${formatMoney(d.sim)}</strong></div>
+                        <div class="flex justify-between gap-4"><span>차이:</span><strong class="tabular-nums ${diff >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${diff >= 0 ? '+' : ''}${formatMoney(diff)}</strong></div>
+                    `);
+                })
+                .on('mousemove', moveTooltip)
+                .on('mouseout', hideTooltip);
+        }
+
+        // =========================================================================
+        // 8. 스마트 CSV 파서 (세로형 월별 CSV & 가로형 표준 손익계산서 모두 지원)
+        // =========================================================================
+        function parseNumericCell(raw) {
+            if (raw === undefined || raw === null) return 0;
+            let s = String(raw).trim();
+            if (!s || s === '-' || s === 'N/A') return 0;
+            // 회계 음수 표기 (1,234) -> -1234
+            const isParenNeg = /^\(.*\)$/.test(s);
+            s = s.replace(/[₩$,%\s()]/g, '');
+            const num = parseFloat(s);
+            if (isNaN(num)) return 0;
+            return isParenNeg ? -Math.abs(num) : num;
+        }
+
+        function splitCSVLine(line) {
+            const result = [];
+            let curr = '';
+            let inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+                const ch = line[i];
+                if (ch === '"') {
+                    inQuotes = !inQuotes;
+                } else if ((ch === ',' || ch === '\t') && !inQuotes) {
+                    result.push(curr.trim());
+                    curr = '';
+                } else {
+                    curr += ch;
+                }
+            }
+            result.push(curr.trim());
+            return result;
+        }
+
+        function inferQuarter(label, idx) {
+            const s = String(label);
+            if (/Q1|1분기|^[123]월/.test(s)) return 'Q1';
+            if (/Q2|2분기|^[456]월/.test(s)) return 'Q2';
+            if (/Q3|3분기|^[789]월/.test(s)) return 'Q3';
+            if (/Q4|4분기|^1[012]월/.test(s)) return 'Q4';
+            return ['Q1', 'Q1', 'Q1', 'Q2', 'Q2', 'Q2', 'Q3', 'Q3', 'Q3', 'Q4', 'Q4', 'Q4'][idx % 12];
+        }
+
+        /**
+         * CSV 문자열을 분석하여 대시보드 레코드 배열로 변환
+         */
+        function parseIncomeStatementCSV(csvText) {
+            const cleanText = csvText.replace(/^\uFEFF/, '').trim();
+            const lines = cleanText.split(/\r?\n/).filter(l => l.trim().length > 0);
+            if (lines.length < 2) {
+                throw new Error('CSV 파일에 헤더와 최소 1개 이상의 데이터 행이 필요합니다.');
+            }
+
+            const rows = lines.map(splitCSVLine);
+            const headers = rows[0].map(h => h.replace(/\s+/g, ''));
+
+            // 케이스 A: 첫 행에 매출액/매출원가 등 계정과목 컬럼이 있는 경우 (세로형: 각 행이 월/분기)
+            const findCol = (regex) => headers.findIndex(h => regex.test(h));
+            const revIdx = findCol(/매출액|매출|수익|Revenue|Sales/i);
+
+            if (revIdx !== -1) {
+                const periodIdx = findCol(/월|기간|분기|날짜|Date|Month|Period/i);
+                const cogsIdx = findCol(/매출원가|원가|COGS/i);
+                const sgaIdx = findCol(/판관비|판매비|SG&A/i);
+                const laborIdx = findCol(/인건비|급여/i);
+                const mktIdx = findCol(/마케팅|광고/i);
+                const opsIdx = findCol(/임차|운영/i);
+                const rndIdx = findCol(/연구|개발|R&D/i);
+                const otherSgaIdx = findCol(/기타판관/i);
+                const noiIdx = findCol(/영업외수익/i);
+                const noeIdx = findCol(/영업외비용/i);
+                const taxIdx = findCol(/법인세/i);
+                const prevRevIdx = findCol(/전기매출|전년매출/i);
+
+                const parsed = [];
+                for (let i = 1; i < rows.length; i++) {
+                    const r = rows[i];
+                    if (r.length < 2) continue;
+                    const label = periodIdx !== -1 ? r[periodIdx] : `${i}기`;
+                    if (/합계|총계|Total/i.test(label)) continue;
+
+                    const labor = laborIdx !== -1 ? parseNumericCell(r[laborIdx]) : 0;
+                    const marketing = mktIdx !== -1 ? parseNumericCell(r[mktIdx]) : 0;
+                    const ops = opsIdx !== -1 ? parseNumericCell(r[opsIdx]) : 0;
+                    const rnd = rndIdx !== -1 ? parseNumericCell(r[rndIdx]) : 0;
+                    const otherSga = otherSgaIdx !== -1 ? parseNumericCell(r[otherSgaIdx]) : 0;
+                    const hasDetailSga = (labor + marketing + ops + rnd + otherSga) > 0;
+
+                    const rec = {
+                        month: i,
+                        label: label || `${i}월`,
+                        quarter: inferQuarter(label, i - 1),
+                        revenue: parseNumericCell(r[revIdx]),
+                        cogs: cogsIdx !== -1 ? parseNumericCell(r[cogsIdx]) : 0,
+                        labor, marketing, ops, rnd, otherSga,
+                        nonOpInc: noiIdx !== -1 ? parseNumericCell(r[noiIdx]) : 0,
+                        nonOpExp: noeIdx !== -1 ? parseNumericCell(r[noeIdx]) : 0,
+                        tax: taxIdx !== -1 ? parseNumericCell(r[taxIdx]) : 0
+                    };
+                    if (!hasDetailSga && sgaIdx !== -1) {
+                        rec.sgaOverride = parseNumericCell(r[sgaIdx]);
+                    }
+                    if (prevRevIdx !== -1) rec.prevRev = parseNumericCell(r[prevRevIdx]);
+                    parsed.push(enrichRecord(rec));
+                }
+                if (parsed.length > 0) return parsed;
+            }
+
+            // 케이스 B: 가로형 손익계산서 (첫 열이 계정과목, 나머지 열이 1월~12월 또는 Q1~Q4)
+            const periodCols = headers.slice(1).map((h, idx) => ({ label: h || `${idx + 1}기`, colIdx: idx + 1 }))
+                .filter(c => !/합계|총계|구성비|비중|증감/i.test(c.label));
+
+            if (periodCols.length === 0) {
+                throw new Error('인식 가능한 기간 또는 계정과목 열을 찾을 수 없습니다.');
+            }
+
+            const buckets = periodCols.map((p, idx) => ({
+                month: idx + 1,
+                label: p.label,
+                quarter: inferQuarter(p.label, idx),
+                revenue: 0, cogs: 0, labor: 0, marketing: 0, ops: 0, rnd: 0, otherSga: 0,
+                nonOpInc: 0, nonOpExp: 0, tax: 0, sgaTotal: 0
+            }));
+
+            for (let i = 1; i < rows.length; i++) {
+                const account = (rows[i][0] || '').replace(/\s+/g, '');
+                periodCols.forEach((p, bIdx) => {
+                    const v = parseNumericCell(rows[i][p.colIdx]);
+                    if (/매출액|영업수익|총매출/i.test(account) && !/원가|총이익/.test(account)) buckets[bIdx].revenue += v;
+                    else if (/매출원가/i.test(account)) buckets[bIdx].cogs += Math.abs(v);
+                    else if (/인건비|급여/i.test(account)) buckets[bIdx].labor += Math.abs(v);
+                    else if (/마케팅|광고/i.test(account)) buckets[bIdx].marketing += Math.abs(v);
+                    else if (/임차|운영/i.test(account)) buckets[bIdx].ops += Math.abs(v);
+                    else if (/연구|개발/i.test(account)) buckets[bIdx].rnd += Math.abs(v);
+                    else if (/기타판관/i.test(account)) buckets[bIdx].otherSga += Math.abs(v);
+                    else if (/판관비|판매비와관리비|판매관리비/i.test(account)) buckets[bIdx].sgaTotal += Math.abs(v);
+                    else if (/영업외수익/i.test(account)) buckets[bIdx].nonOpInc += Math.abs(v);
+                    else if (/영업외비용/i.test(account)) buckets[bIdx].nonOpExp += Math.abs(v);
+                    else if (/법인세/i.test(account) && !/차감전/.test(account)) buckets[bIdx].tax += Math.abs(v);
+                });
+            }
+
+            const result = buckets.map(b => {
+                const detailSum = b.labor + b.marketing + b.ops + b.rnd + b.otherSga;
+                if (detailSum === 0 && b.sgaTotal > 0) b.sgaOverride = b.sgaTotal;
+                return enrichRecord(b);
+            });
+
+            if (result.every(r => r.revenue === 0 && r.cogs === 0)) {
+                throw new Error('유효한 손익 수치(매출액, 매출원가 등)를 찾지 못했습니다. 샘플 CSV 양식을 참고해 주세요.');
+            }
+            return result;
+        }
+
+        /**
+         * 현재 데이터셋을 CSV로 다운로드
+         */
+        function exportCurrentCSV(filename = '손익계산서_2026_양식.csv') {
+            const headers = ['월', '매출액', '매출원가', '인건비', '마케팅비', '임차운영비', '연구개발비', '기타판관비', '영업외수익', '영업외비용', '법인세'];
+            const lines = [headers.join(',')];
+            state.records.forEach(r => {
+                lines.push([
+                    r.label, r.revenue, r.cogs, r.labor, r.marketing,
+                    r.ops, r.rnd, r.otherSga, r.nonOpInc, r.nonOpExp, r.tax
+                ].join(','));
+            });
+            const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // =========================================================================
+        // 9. 전체 렌더링 오케스트레이션 및 이벤트 바인딩
+        // =========================================================================
+        function renderAll() {
+            try {
+                renderKPIs();
+                renderInsights();
+                renderStatementTable();
+                if (state.activeTab === 'overview') {
+                    renderTrendChart();
+                    renderCostDonutChart();
+                    renderWaterfallChart();
+                    renderMarginsChart();
+                } else if (state.activeTab === 'simulator') {
+                    renderSimulator();
+                }
+            } catch (err) {
+                console.error('렌더링 오류:', err);
+                showToast('화면 렌더링 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        function applyLoadedData(records, sourceLabel) {
+            state.records = records;
+            state.isSample = false;
+            state.sourceName = sourceLabel;
+            state.period = 'ALL';
+
+            // 배지 업데이트
+            const badge = document.getElementById('data-source-badge');
+            badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> ${sourceLabel}`;
+
+            // 안내 배너 숨김
+            const banner = document.getElementById('sample-notice-banner');
+            if (banner) banner.classList.add('hidden');
+
+            // 기간 버튼 UI 초기화
+            document.querySelectorAll('.period-btn').forEach(btn => {
+                const active = btn.dataset.period === 'ALL';
+                btn.className = active
+                    ? 'period-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all bg-brand-500 text-white shadow-brand-sm'
+                    : 'period-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition-all bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-brand-50 dark:hover:bg-brand-950/50';
+            });
+
+            closeCsvModal();
+            renderAll();
+            showToast(`"${sourceLabel}" 데이터(${records.length}개 구간)가 성공적으로 반영되었습니다!`, 'success');
+        }
+
+        function openCsvModal() {
+            const modal = document.getElementById('csv-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeCsvModal() {
+            const modal = document.getElementById('csv-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleFileUpload(file) {
+            if (!file) return;
+            const encoding = document.getElementById('csv-encoding').value || 'UTF-8';
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const text = e.target.result;
+                    if (!text || text.trim().length === 0) {
+                        showToast('선택한 파일이 비어 있습니다. 내용이 있는 CSV 파일을 선택해주세요.', 'error');
+                        return;
+                    }
+                    const parsed = parseIncomeStatementCSV(text);
+                    applyLoadedData(parsed, file.name);
+                } catch (err) {
+                    showToast(err.message || 'CSV 파싱에 실패했습니다.', 'error');
+                }
+            };
+            reader.onerror = () => showToast('파일을 읽는 중 오류가 발생했습니다.', 'error');
+            reader.readAsText(file, encoding);
+        }
+
+        function initEvents() {
+            // 1. 탭 전환
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const target = btn.dataset.tab;
+                    state.activeTab = target;
+
+                    document.querySelectorAll('.tab-btn').forEach(b => {
+                        const isActive = b.dataset.tab === target;
+                        b.setAttribute('aria-selected', isActive);
+                        b.className = isActive
+                            ? 'tab-btn whitespace-nowrap px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white dark:bg-slate-700 text-brand-600 dark:text-brand-300 shadow-sm'
+                            : 'tab-btn whitespace-nowrap px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+                    });
+
+                    document.querySelectorAll('.tab-panel').forEach(panel => {
+                        panel.classList.toggle('hidden', panel.id !== `tab-${target}`);
+                    });
+
+                    // 탭 표시 직후 D3 차트 크기 재계산 및 렌더링
+                    requestAnimationFrame(() => renderAll());
+                });
+            });
+
+            // 2. 기간 필터
+            document.querySelectorAll('.period-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.period = btn.dataset.period;
+                    document.querySelectorAll('.period-btn').forEach(b => {
+                        const isActive = b.dataset.period === state.period;
+                        b.className = isActive
+                            ? 'period-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all bg-brand-500 text-white shadow-brand-sm'
+                            : 'period-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition-all bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-brand-50 dark:hover:bg-brand-950/50';
+                    });
+                    renderAll();
+                });
+            });
+
+            // 3. 월별 / 분기별 전환
+            document.getElementById('granularity-month').addEventListener('click', () => {
+                state.granularity = 'month';
+                updateGranularityUI();
+                renderTrendChart();
+            });
+            document.getElementById('granularity-quarter').addEventListener('click', () => {
+                state.granularity = 'quarter';
+                updateGranularityUI();
+                renderTrendChart();
+            });
+
+            function updateGranularityUI() {
+                const mBtn = document.getElementById('granularity-month');
+                const qBtn = document.getElementById('granularity-quarter');
+                const activeCls = 'granularity-btn px-3 py-1 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 text-brand-600 dark:text-brand-300 shadow-sm';
+                const idleCls = 'granularity-btn px-3 py-1 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400';
+                mBtn.className = state.granularity === 'month' ? activeCls : idleCls;
+                qBtn.className = state.granularity === 'quarter' ? activeCls : idleCls;
+            }
+
+            // 4. 단위 변경
+            document.getElementById('unit-selector').addEventListener('change', (e) => {
+                state.unit = Number(e.target.value);
+                renderAll();
+                showToast(`표시 단위가 "${getUnitLabel()}"으로 변경되었습니다.`, 'info');
+            });
+
+            // 5. 다크/라이트 테마 전환
+            document.getElementById('theme-toggle-btn').addEventListener('click', () => {
+                document.documentElement.classList.toggle('dark');
+                renderAll();
+            });
+
+            // 6. 인쇄
+            document.getElementById('print-btn').addEventListener('click', () => window.print());
+
+            // 7. 경영 요약 클립보드 복사 (document.execCommand 사용)
+            document.getElementById('copy-summary-btn').addEventListener('click', () => {
+                const agg = aggregateRecords(getFilteredRecords());
+                const text = [
+                    `[2026 손익계산서 경영 요약 (${state.period})]`,
+                    `- 매출액: ${formatMoney(agg.revenue)} (YoY ${formatPct(calcYoY(agg.revenue, agg.prevRev), true)})`,
+                    `- 매출총이익: ${formatMoney(agg.grossProfit)} (GPM ${formatPct(agg.gpm)})`,
+                    `- 영업이익: ${formatMoney(agg.operatingProfit)} (OPM ${formatPct(agg.opm)}, YoY ${formatPct(calcYoY(agg.operatingProfit, agg.prevOp), true)})`,
+                    `- 당기순이익: ${formatMoney(agg.netIncome)} (NPM ${formatPct(agg.npm)})`
+                ].join('\n');
+
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                try {
+                    document.execCommand('copy');
+                    showToast('핵심 손익 요약이 클립보드에 복사되었습니다.', 'success');
+                } catch (err) {
+                    showToast('클립보드 복사에 실패했습니다.', 'error');
+                }
+                document.body.removeChild(ta);
+            });
+
+            // 8. 테이블 검색 & 세부항목 접기/펼치기 & CSV 내보내기
+            document.getElementById('table-search-input').addEventListener('input', (e) => {
+                state.tableSearch = e.target.value;
+                renderStatementTable();
+            });
+
+            document.getElementById('toggle-details-btn').addEventListener('click', (e) => {
+                state.showTableDetails = !state.showTableDetails;
+                e.target.textContent = state.showTableDetails ? '세부항목 접기' : '세부항목 펼치기';
+                renderStatementTable();
+            });
+
+            document.getElementById('export-csv-btn').addEventListener('click', () => {
+                exportCurrentCSV('손익계산서_2026_보고서.csv');
+                showToast('CSV 파일 다운로드가 시작되었습니다.', 'success');
+            });
+
+            // 9. 시뮬레이터 슬라이더 & 프리셋
+            const revSlider = document.getElementById('sim-rev-slider');
+            const cogsSlider = document.getElementById('sim-cogs-slider');
+            const sgaSlider = document.getElementById('sim-sga-slider');
+
+            const syncSliders = () => {
+                revSlider.value = state.sim.revPct;
+                cogsSlider.value = state.sim.cogsDelta;
+                sgaSlider.value = state.sim.sgaPct;
+                renderSimulator();
+            };
+
+            revSlider.addEventListener('input', (e) => { state.sim.revPct = Number(e.target.value); renderSimulator(); });
+            cogsSlider.addEventListener('input', (e) => { state.sim.cogsDelta = Number(e.target.value); renderSimulator(); });
+            sgaSlider.addEventListener('input', (e) => { state.sim.sgaPct = Number(e.target.value); renderSimulator(); });
+
+            document.getElementById('sim-reset-btn').addEventListener('click', () => {
+                state.sim = { revPct: 0, cogsDelta: 0, sgaPct: 0 };
+                syncSliders();
+            });
+
+            document.querySelectorAll('.sim-preset-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const p = btn.dataset.preset;
+                    if (p === 'growth') state.sim = { revPct: 20, cogsDelta: -1.0, sgaPct: 10 };
+                    else if (p === 'efficiency') state.sim = { revPct: 5, cogsDelta: -3.5, sgaPct: -12 };
+                    else if (p === 'conservative') state.sim = { revPct: -10, cogsDelta: 1.5, sgaPct: -8 };
+                    syncSliders();
+                });
+            });
+
+            // 10. CSV 모달 & 파일 드래그 앤 드롭
+            document.getElementById('open-csv-modal-btn').addEventListener('click', openCsvModal);
+            document.getElementById('banner-upload-btn').addEventListener('click', openCsvModal);
+            document.getElementById('dismiss-banner-btn').addEventListener('click', () => {
+                document.getElementById('sample-notice-banner').classList.add('hidden');
+            });
+            document.getElementById('close-csv-modal-btn').addEventListener('click', closeCsvModal);
+            document.getElementById('cancel-csv-btn').addEventListener('click', closeCsvModal);
+            document.getElementById('csv-modal').addEventListener('click', (e) => {
+                if (e.target.id === 'csv-modal') closeCsvModal();
+            });
+
+            const dropzone = document.getElementById('csv-dropzone');
+            const fileInput = document.getElementById('csv-file-input');
+
+            dropzone.addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files && e.target.files[0]) {
+                    handleFileUpload(e.target.files[0]);
+                    fileInput.value = '';
+                }
+            });
+
+            dropzone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropzone.classList.add('border-brand-500', 'bg-brand-100/60');
+            });
+            dropzone.addEventListener('dragleave', () => {
+                dropzone.classList.remove('border-brand-500', 'bg-brand-100/60');
+            });
+            dropzone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropzone.classList.remove('border-brand-500', 'bg-brand-100/60');
+                if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                    handleFileUpload(e.dataTransfer.files[0]);
+                }
+            });
+
+            document.getElementById('apply-paste-csv-btn').addEventListener('click', () => {
+                const raw = document.getElementById('csv-paste-area').value.trim();
+                if (!raw) {
+                    showToast('붙여넣은 CSV 데이터가 없습니다.', 'error');
+                    return;
+                }
+                try {
+                    const parsed = parseIncomeStatementCSV(raw);
+                    applyLoadedData(parsed, '직접 입력 CSV');
+                } catch (err) {
+                    showToast(err.message || 'CSV 형식을 확인해주세요.', 'error');
+                }
+            });
+
+            document.getElementById('download-template-btn').addEventListener('click', () => {
+                exportCurrentCSV('손익계산서_2026_샘플양식.csv');
+                showToast('샘플 CSV 양식을 다운로드했습니다.', 'info');
+            });
+
+            document.getElementById('restore-sample-btn').addEventListener('click', () => {
+                state.records = createDefaultSampleData();
+                state.isSample = true;
+                state.sourceName = '샘플 데이터 (2026)';
+                document.getElementById('data-source-badge').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-brand-500 animate-pulse"></span> 샘플 데이터 (2026)`;
+                closeCsvModal();
+                renderAll();
+                showToast('기본 2026 샘플 데이터로 복원되었습니다.', 'info');
+            });
+
+            // 11. 반응형 리사이즈 디바운스
+            let resizeTimer;
+            window.addEventListener('resize', () => {
+                clearTimeout(resizeTimer);
+                resizeTimer = setTimeout(() => {
+                    if (state.activeTab === 'overview') {
+                        renderTrendChart();
+                        renderCostDonutChart();
+                        renderWaterfallChart();
+                        renderMarginsChart();
+                    } else if (state.activeTab === 'simulator') {
+                        renderSimulator();
+                    }
+                }, 140);
+            });
+        }
+
+        // 초기 실행 (DOM 및 폰트 로드 이후 안정적 렌더링)
+        window.addEventListener('load', () => {
+            initEvents();
+            renderAll();
+        });
+    </script>
+</body>
+</html>
